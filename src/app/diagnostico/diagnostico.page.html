@@ -1,0 +1,218 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Diagnóstico</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="refrescar()" aria-label="Actualizar">
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <!-- Entorno de ejecución -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-subtitle>Entorno</ion-card-subtitle>
+      <ion-card-title>Dónde se está ejecutando</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-list lines="none">
+        <ion-item>
+          <ion-label>Plataforma</ion-label>
+          <ion-note slot="end" data-test="plataforma">{{ plataforma }}</ion-note>
+        </ion-item>
+        <ion-item>
+          <ion-label>Modo</ion-label>
+          <ion-note slot="end">{{ esNativo ? 'nativo (emulador o dispositivo)' : 'navegador' }}</ion-note>
+        </ion-item>
+        <ion-item>
+          <ion-label>Conexión</ion-label>
+          <ion-chip
+            slot="end"
+            [color]="conexion.enLinea ? 'success' : 'danger'"
+            data-test="estado-conexion"
+          >
+            <ion-icon [name]="conexion.enLinea ? 'cloud-outline' : 'cloud-offline-outline'"></ion-icon>
+            <ion-label>{{ conexion.enLinea ? conexion.tipo : 'sin conexión' }}</ion-label>
+          </ion-chip>
+        </ion-item>
+        @if (memoria) {
+          <ion-item>
+            <ion-label>Memoria del WebView</ion-label>
+            <ion-note slot="end" data-test="memoria">
+              {{ memoria.usadoMB }} MB de {{ memoria.limiteMB }} MB ({{ memoria.porcentaje }} %)
+            </ion-note>
+          </ion-item>
+        }
+      </ion-list>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Rendimiento -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-subtitle>
+        <ion-icon name="speedometer-outline" aria-hidden="true"></ion-icon>
+        Rendimiento
+      </ion-card-subtitle>
+      <ion-card-title>Tiempos medidos por operación</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      @if (mediciones.length) {
+        <table class="tabla" data-test="tabla-rendimiento">
+          <thead>
+            <tr>
+              <th scope="col">Operación</th>
+              <th scope="col">n</th>
+              <th scope="col">mín</th>
+              <th scope="col">prom</th>
+              <th scope="col">p95</th>
+              <th scope="col">máx</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (medicion of mediciones; track medicion.nombre) {
+              <tr [class.excedido]="medicion.excedeUmbral">
+                <td>{{ medicion.nombre }}</td>
+                <td>{{ medicion.muestras }}</td>
+                <td>{{ medicion.minimoMs }}</td>
+                <td>{{ medicion.promedioMs }}</td>
+                <td><strong>{{ medicion.p95Ms }}</strong></td>
+                <td>{{ medicion.maximoMs }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <ion-note class="pie">
+          Tiempos en milisegundos. Una fila marcada indica que el percentil 95
+          superó el umbral definido para esa operación.
+        </ion-note>
+      } @else {
+        <ion-note>Todavía no hay mediciones. Usa la aplicación y vuelve aquí.</ion-note>
+      }
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Auditoría de seguridad -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-subtitle>
+        <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+        Seguridad
+      </ion-card-subtitle>
+      <ion-card-title>Auditoría automatizada</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-button
+        expand="block"
+        (click)="ejecutarAuditoria()"
+        [disabled]="auditando"
+        data-test="boton-auditoria"
+      >
+        @if (auditando) {
+          <ion-spinner name="dots"></ion-spinner>
+        } @else {
+          <ion-icon slot="start" name="shield-checkmark-outline"></ion-icon>
+          Ejecutar auditoría
+        }
+      </ion-button>
+
+      @if (informe) {
+        <div class="resumen-auditoria" data-test="resumen-auditoria">
+          <ion-chip color="success">{{ informe.aprobados }} aprobados</ion-chip>
+          <ion-chip [color]="informe.fallidos ? 'danger' : 'medium'">
+            {{ informe.fallidos }} fallidos
+          </ion-chip>
+          <ion-chip color="medium">{{ informe.noAplicables }} no aplican</ion-chip>
+          <ion-chip color="primary" data-test="puntaje-auditoria">
+            {{ informe.puntaje }} %
+          </ion-chip>
+        </div>
+
+        <ion-list lines="full">
+          @for (control of informe.controles; track control.id) {
+            <ion-item>
+              <ion-icon
+                slot="start"
+                [color]="colorDeControl(control.estado)"
+                [name]="control.estado === 'aprobado' ? 'shield-checkmark-outline' : 'alert-circle-outline'"
+              ></ion-icon>
+              <ion-label class="ion-text-wrap">
+                <h3>{{ control.id }} · {{ control.titulo }}</h3>
+                <p>{{ control.detalle }}</p>
+                <ion-note>{{ control.referencia }} · severidad {{ control.severidad }}</ion-note>
+              </ion-label>
+            </ion-item>
+          }
+        </ion-list>
+
+        <ion-button fill="outline" expand="block" (click)="copiarAuditoria()">
+          <ion-icon slot="start" name="copy-outline"></ion-icon>
+          Copiar informe
+        </ion-button>
+      }
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Registro -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-subtitle>
+        <ion-icon name="bug-outline" aria-hidden="true"></ion-icon>
+        Depuración
+      </ion-card-subtitle>
+      <ion-card-title>Registro de la aplicación</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <div class="resumen-auditoria">
+        <ion-chip color="medium">{{ conteo.debug }} debug</ion-chip>
+        <ion-chip color="primary">{{ conteo.info }} info</ion-chip>
+        <ion-chip color="warning">{{ conteo.aviso }} avisos</ion-chip>
+        <ion-chip [color]="conteo.error ? 'danger' : 'medium'" data-test="conteo-errores">
+          {{ conteo.error }} errores
+        </ion-chip>
+      </div>
+
+      <ion-segment [(ngModel)]="nivelFiltro">
+        <ion-segment-button value="debug"><ion-label>Todo</ion-label></ion-segment-button>
+        <ion-segment-button value="info"><ion-label>Info</ion-label></ion-segment-button>
+        <ion-segment-button value="aviso"><ion-label>Avisos</ion-label></ion-segment-button>
+        <ion-segment-button value="error"><ion-label>Errores</ion-label></ion-segment-button>
+      </ion-segment>
+
+      <ion-list lines="full" class="registro" data-test="lista-registro">
+        @for (entrada of entradasFiltradas; track entrada.secuencia) {
+          <ion-item>
+            <ion-badge slot="start" [color]="colorDeNivel(entrada.nivel)">
+              {{ entrada.nivel }}
+            </ion-badge>
+            <ion-label class="ion-text-wrap">
+              <h3>{{ entrada.origen }}</h3>
+              <p>{{ entrada.mensaje }}</p>
+              <ion-note>{{ entrada.momento | date: 'HH:mm:ss.SSS' }}</ion-note>
+            </ion-label>
+          </ion-item>
+        } @empty {
+          <ion-item><ion-note>No hay entradas en este nivel.</ion-note></ion-item>
+        }
+      </ion-list>
+
+      <ion-button fill="outline" expand="block" (click)="copiarRegistro()">
+        <ion-icon slot="start" name="copy-outline"></ion-icon>
+        Copiar registro
+      </ion-button>
+      <ion-button fill="clear" expand="block" color="warning" (click)="provocarErrorDePrueba()">
+        <ion-icon slot="start" name="alert-circle-outline"></ion-icon>
+        Provocar un error de prueba
+      </ion-button>
+      <ion-button fill="clear" expand="block" color="medium" (click)="limpiarRegistro()">
+        <ion-icon slot="start" name="trash-bin-outline"></ion-icon>
+        Limpiar registro
+      </ion-button>
+    </ion-card-content>
+  </ion-card>
+</ion-content>

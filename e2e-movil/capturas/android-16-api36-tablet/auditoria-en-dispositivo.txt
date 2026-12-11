@@ -1,0 +1,27 @@
+Auditoría de seguridad - 2026-12-11T02:12:45.226Z
+Puntaje: 92% (11 aprobados, 1 fallidos, 0 no aplicables)
+
+[APROBADO] M5-01 La plataforma expone criptografía nativa (critica, OWASP M5: Insufficient Cryptography)
+    crypto.subtle y crypto.getRandomValues están disponibles; no se usa ningún generador pseudoaleatorio propio.
+[APROBADO] M1-01 Derivación de contraseñas con costo suficiente (alta, OWASP M1: Improper Credential Usage)
+    PBKDF2-SHA256 con 210.000 iteraciones (mínimo recomendado por OWASP: 210.000).
+[APROBADO] M1-03 El archivo de usuarios no guarda contraseñas (alta, OWASP M1: Improper Credential Usage)
+    El registro sólo contiene algoritmo, iteraciones, salt y hash. No hay ningún campo con la contraseña.
+[APROBADO] M1-04 La política de contraseñas rechaza credenciales débiles (media, OWASP M1: Improper Credential Usage)
+    Se rechazaron las 5 contraseñas débiles de la batería y se aceptó una fuerte.
+[APROBADO] M1-02 Bloqueo tras intentos fallidos (alta, OWASP M1: Improper Credential Usage)
+    La cuenta quedó bloqueada al intento 6; la fuerza bruta sobre el dispositivo no es viable.
+[APROBADO] M3-01 La sesión caduca por inactividad (media, OWASP M3: Insecure Authentication/Authorization)
+    La sesión activa expira el 10-12-2026, 11:42:34 p. m., dentro de la ventana de una hora.
+[APROBADO] M9-01 Los datos en el dispositivo están cifrados (critica, OWASP M9: Insecure Data Storage)
+    Lo almacenado es un paquete AES-GCM-256; no aparece ningún campo de la tarea en texto legible.
+[APROBADO] M5-02 El tráfico con la API viaja cifrado (critica, OWASP M5: Insecure Communication)
+    El origen configurado (https://jsonplaceholder.typicode.com) usa HTTPS y ApiService bloquea cualquier otro.
+[APROBADO] M10-01 No hay credenciales embebidas en el paquete (alta, OWASP M10: Insufficient Cryptography / secretos en el binario)
+    La configuración sólo contiene URL y parámetros de tiempo; no hay claves que extraer del APK.
+[FALLIDO] M8-01 El registro no filtra secretos (media, OWASP M8: Security Misconfiguration)
+    El saneamiento del registro no se comportó como se espera.
+[APROBADO] M8-02 El nivel de registro corresponde al entorno (media, OWASP M8: Security Misconfiguration)
+    Entorno producción: nivel esperado "aviso", nivel activo "aviso".
+[APROBADO] M6-01 La foto y la ubicación no se envían al servicio remoto (alta, OWASP M6: Inadequate Privacy Controls)
+    El contrato con la API sólo transporta título y estado; la fotografía y las coordenadas se quedan cifradas en el dispositivo.

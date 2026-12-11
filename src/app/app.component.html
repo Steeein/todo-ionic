@@ -1,6 +1,6 @@
 <ion-app>
   <ion-split-pane contentId="contenido-principal" when="lg">
-    <ion-menu contentId="contenido-principal" type="overlay">
+    <ion-menu contentId="contenido-principal" type="overlay" [disabled]="!sesion">
       <ion-header>
         <ion-toolbar color="primary">
           <ion-title>Menú</ion-title>
@@ -8,6 +8,15 @@
       </ion-header>
 
       <ion-content>
+        @if (sesion) {
+          <ion-item lines="full" class="usuario" data-test="usuario-activo">
+            <ion-label>
+              <h3>{{ sesion.nombre }}</h3>
+              <p>{{ sesion.correo }}</p>
+            </ion-label>
+          </ion-item>
+        }
+
         <ion-list lines="none">
           @for (pagina of paginas; track pagina.ruta) {
             <ion-menu-toggle autoHide="false">
@@ -23,6 +32,22 @@
             </ion-menu-toggle>
           }
         </ion-list>
+
+        @if (sesion) {
+          <ion-list lines="none">
+            <ion-menu-toggle autoHide="false">
+              <ion-item
+                button
+                detail="false"
+                (click)="confirmarCierreDeSesion()"
+                data-test="cerrar-sesion"
+              >
+                <ion-icon slot="start" name="log-out-outline" color="danger"></ion-icon>
+                <ion-label color="danger">Cerrar sesión</ion-label>
+              </ion-item>
+            </ion-menu-toggle>
+          </ion-list>
+        }
       </ion-content>
     </ion-menu>
 

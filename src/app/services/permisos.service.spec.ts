@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
 import { PermisosService } from './permisos.service';
+import { dobles, reiniciarPlugins } from '../testing/plugins';
 
 /**
  * Pruebas de la gestión de permisos de los periféricos.
@@ -11,45 +12,19 @@ import { PermisosService } from './permisos.service';
  * rechazo permanente, consultar el estado sin abrir diálogos y no romper la
  * aplicación en plataformas que no gestionan permisos.
  */
-const dobles = vi.hoisted(() => ({
-  camCheck: vi.fn(),
-  camRequest: vi.fn(),
-  geoCheck: vi.fn(),
-  geoRequest: vi.fn(),
-  getPlatform: vi.fn(() => 'android'),
-  isNativePlatform: vi.fn(() => true),
-  isPluginAvailable: vi.fn(() => true),
-}));
-
-vi.mock('@capacitor/camera', () => ({
-  Camera: { checkPermissions: dobles.camCheck, requestPermissions: dobles.camRequest, getPhoto: vi.fn() },
-  CameraResultType: { DataUrl: 'dataUrl' },
-  CameraSource: { Camera: 'CAMERA', Photos: 'PHOTOS' },
-}));
-
-vi.mock('@capacitor/geolocation', () => ({
-  Geolocation: {
-    checkPermissions: dobles.geoCheck,
-    requestPermissions: dobles.geoRequest,
-    getCurrentPosition: vi.fn(),
-  },
-}));
-
-vi.mock('@capacitor/core', () => ({
-  Capacitor: {
-    getPlatform: dobles.getPlatform,
-    isNativePlatform: dobles.isNativePlatform,
-    isPluginAvailable: dobles.isPluginAvailable,
-    convertFileSrc: (ruta: string) => ruta,
-  },
-}));
+vi.mock('@capacitor/camera', () => import('../testing/plugins').then((m) => m.camara()));
+vi.mock('@capacitor/geolocation', () => import('../testing/plugins').then((m) => m.geolocalizacion()));
+vi.mock('@capacitor/motion', () => import('../testing/plugins').then((m) => m.movimiento()));
+vi.mock('@capacitor/filesystem', () => import('../testing/plugins').then((m) => m.sistemaDeArchivos()));
+vi.mock('@capacitor/network', () => import('../testing/plugins').then((m) => m.red()));
+vi.mock('@capacitor/preferences', () => import('../testing/plugins').then((m) => m.preferencias()));
+vi.mock('@capacitor/core', () => import('../testing/plugins').then((m) => m.nucleo()));
 
 describe('PermisosService', () => {
   let servicio: PermisosService;
 
   beforeEach(() => {
-    vi.clearAllMocks();
-    dobles.getPlatform.mockReturnValue('android');
+    reiniciarPlugins();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({});
     servicio = TestBed.inject(PermisosService);
@@ -60,57 +35,57 @@ describe('PermisosService', () => {
   });
 
   it('no vuelve a mostrar el diálogo si el permiso ya está concedido', async () => {
-    dobles.camCheck.mockResolvedValue({ camera: 'granted', photos: 'granted' });
+    dobles.camaraVerificarPermisos.mockResolvedValue({ camera: 'granted', photos: 'granted' });
 
     expect(await servicio.asegurarCamara()).toBe('concedido');
-    expect(dobles.camRequest).not.toHaveBeenCalled();
+    expect(dobles.camaraPedirPermisos).not.toHaveBeenCalled();
   });
 
   it('solicita el permiso cuando aún no se ha preguntado', async () => {
-    dobles.camCheck.mockResolvedValue({ camera: 'prompt', photos: 'prompt' });
-    dobles.camRequest.mockResolvedValue({ camera: 'granted', photos: 'granted' });
+    dobles.camaraVerificarPermisos.mockResolvedValue({ camera: 'prompt', photos: 'prompt' });
+    dobles.camaraPedirPermisos.mockResolvedValue({ camera: 'granted', photos: 'granted' });
 
     expect(await servicio.asegurarCamara()).toBe('concedido');
-    expect(dobles.camRequest).toHaveBeenCalledWith({ permissions: ['camera', 'photos'] });
+    expect(dobles.camaraPedirPermisos).toHaveBeenCalledWith({ permissions: ['camera', 'photos'] });
   });
 
   it('distingue el rechazo permanente ("bloqueado") del rechazo puntual', async () => {
-    dobles.camCheck.mockResolvedValue({ camera: 'denied', photos: 'denied' });
+    dobles.camaraVerificarPermisos.mockResolvedValue({ camera: 'denied', photos: 'denied' });
     expect(await servicio.asegurarCamara()).toBe('bloqueado');
 
-    dobles.camCheck.mockResolvedValue({ camera: 'prompt', photos: 'prompt' });
-    dobles.camRequest.mockResolvedValue({ camera: 'denied', photos: 'denied' });
+    dobles.camaraVerificarPermisos.mockResolvedValue({ camera: 'prompt', photos: 'prompt' });
+    dobles.camaraPedirPermisos.mockResolvedValue({ camera: 'denied', photos: 'denied' });
     expect(await servicio.asegurarCamara()).toBe('denegado');
   });
 
   it('acepta el acceso limitado de iOS como permiso concedido', async () => {
-    dobles.camCheck.mockResolvedValue({ camera: 'limited', photos: 'limited' });
+    dobles.camaraVerificarPermisos.mockResolvedValue({ camera: 'limited', photos: 'limited' });
 
     expect(await servicio.asegurarCamara()).toBe('concedido');
   });
 
   it('devuelve "no-aplica" cuando la plataforma no gestiona el permiso', async () => {
-    dobles.geoCheck.mockRejectedValue(new Error('Not implemented on web'));
+    dobles.gpsVerificarPermisos.mockRejectedValue(new Error('Not implemented on web'));
 
     expect(await servicio.asegurarUbicacion()).toBe('no-aplica');
   });
 
   it('gestiona el permiso de ubicación igual que el de cámara', async () => {
-    dobles.geoCheck.mockResolvedValue({ location: 'prompt', coarseLocation: 'prompt' });
-    dobles.geoRequest.mockResolvedValue({ location: 'granted', coarseLocation: 'granted' });
+    dobles.gpsVerificarPermisos.mockResolvedValue({ location: 'prompt', coarseLocation: 'prompt' });
+    dobles.gpsPedirPermisos.mockResolvedValue({ location: 'granted', coarseLocation: 'granted' });
 
     expect(await servicio.asegurarUbicacion()).toBe('concedido');
-    expect(dobles.geoRequest).toHaveBeenCalledWith({ permissions: ['location'] });
+    expect(dobles.gpsPedirPermisos).toHaveBeenCalledWith({ permissions: ['location'] });
   });
 
   it('en Android el sensor de movimiento no requiere permiso explícito', async () => {
-    dobles.getPlatform.mockReturnValue('android');
+    dobles.plataforma.mockReturnValue('android');
 
     expect(await servicio.asegurarMovimiento()).toBe('no-aplica');
   });
 
   it('en iOS solicita autorización para el sensor de movimiento', async () => {
-    dobles.getPlatform.mockReturnValue('ios');
+    dobles.plataforma.mockReturnValue('ios');
     const requestPermission = vi.fn().mockResolvedValue('granted');
     (globalThis as Record<string, unknown>)['DeviceMotionEvent'] = { requestPermission };
 
@@ -119,7 +94,7 @@ describe('PermisosService', () => {
   });
 
   it('informa "denegado" si el usuario rechaza el sensor de movimiento', async () => {
-    dobles.getPlatform.mockReturnValue('ios');
+    dobles.plataforma.mockReturnValue('ios');
     (globalThis as Record<string, unknown>)['DeviceMotionEvent'] = {
       requestPermission: vi.fn().mockResolvedValue('denied'),
     };
@@ -128,15 +103,15 @@ describe('PermisosService', () => {
   });
 
   it('consulta el estado de los tres permisos sin abrir ningún diálogo', async () => {
-    dobles.camCheck.mockResolvedValue({ camera: 'granted', photos: 'granted' });
-    dobles.geoCheck.mockResolvedValue({ location: 'prompt', coarseLocation: 'prompt' });
+    dobles.camaraVerificarPermisos.mockResolvedValue({ camera: 'granted', photos: 'granted' });
+    dobles.gpsVerificarPermisos.mockResolvedValue({ location: 'prompt', coarseLocation: 'prompt' });
 
     const estado = await servicio.estadoActual();
 
     expect(estado.camara).toBe('concedido');
     expect(estado.ubicacion).toBe('pendiente');
-    expect(dobles.camRequest).not.toHaveBeenCalled();
-    expect(dobles.geoRequest).not.toHaveBeenCalled();
+    expect(dobles.camaraPedirPermisos).not.toHaveBeenCalled();
+    expect(dobles.gpsPedirPermisos).not.toHaveBeenCalled();
   });
 
   it('explica al usuario cómo recuperar un permiso bloqueado', () => {

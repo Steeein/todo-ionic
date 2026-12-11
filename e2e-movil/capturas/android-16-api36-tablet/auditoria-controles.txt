@@ -1,0 +1,5 @@
+Puntaje: 92 %
+
+M5-01 · La plataforma expone criptografía nativa
+M1-01 · Derivación de contraseñas con costo suficiente
+M1-03 · El archivo de usuarios no guarda contraseñas

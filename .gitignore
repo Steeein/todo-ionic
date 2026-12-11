@@ -68,3 +68,8 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Artefactos de las pruebas de extremo a extremo
+/cypress/capturas
+/cypress/downloads
+/cypress/videos

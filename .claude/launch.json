@@ -2,9 +2,9 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "todo-ionic",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": ["ng", "serve", "--port", "8100"],
+      "name": "mis-tareas",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "start"],
       "port": 8100
     }
   ]

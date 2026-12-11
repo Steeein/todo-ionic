@@ -1,0 +1,75 @@
+{
+  "ejecutadaEn": "2026-12-10T23:29:44.539Z",
+  "emulador": "MisTareas_API30_Pixel4",
+  "dispositivo": "emulator-5554",
+  "paquete": "C:\\Users\\diego\\proyectos\\todo-ionic\\android\\app\\build\\outputs\\apk\\debug\\app-debug.apk",
+  "lineasLogcat": 0,
+  "total": 9,
+  "aprobadas": 0,
+  "fallidas": 9,
+  "casos": [
+    {
+      "nombre": "la aplicación instalada arranca en la pantalla de acceso",
+      "ok": false,
+      "ms": 53995,
+      "error": "No apareció en pantalla el texto \"Crear una cuenta\"",
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-11-api30-pixel4\\01-FALLO-la-aplicaci-n-instalada-arranca-en-la-pantalla-de-acceso.png"
+    },
+    {
+      "nombre": "crea la cuenta y abre la lista de tareas vacía",
+      "ok": false,
+      "ms": 15601,
+      "error": "No apareció en pantalla el texto \"Crear una cuenta\"",
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-11-api30-pixel4\\02-FALLO-crea-la-cuenta-y-abre-la-lista-de-tareas-vac-a.png"
+    },
+    {
+      "nombre": "agrega una tarea escribiendo con el teclado del dispositivo",
+      "ok": false,
+      "ms": 23,
+      "error": "No se encontró el contador de tareas en la barra superior",
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-11-api30-pixel4\\03-FALLO-agrega-una-tarea-escribiendo-con-el-teclado-del-dispositivo.png"
+    },
+    {
+      "nombre": "registra la ubicación que informa el GPS del dispositivo",
+      "ok": false,
+      "ms": 31482,
+      "error": "No apareció en pantalla el texto \"AGREGAR UBICACIÓN\"",
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-11-api30-pixel4\\04-FALLO-registra-la-ubicaci-n-que-informa-el-gps-del-dispositivo.png"
+    },
+    {
+      "nombre": "adjunta una foto tomada con la cámara del dispositivo",
+      "ok": false,
+      "ms": 30799,
+      "error": "No apareció en pantalla el texto \"ADJUNTAR FOTO\"",
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-11-api30-pixel4\\05-FALLO-adjunta-una-foto-tomada-con-la-c-mara-del-dispositivo.png"
+    },
+    {
+      "nombre": "guarda la tarea con la foto y la ubicación adjuntas",
+      "ok": false,
+      "ms": 13,
+      "error": "No se encontró el contador de tareas en la barra superior",
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-11-api30-pixel4\\06-FALLO-guarda-la-tarea-con-la-foto-y-la-ubicaci-n-adjuntas.png"
+    },
+    {
+      "nombre": "sin red la tarea queda pendiente y la aplicación lo avisa",
+      "ok": false,
+      "ms": 1907,
+      "error": "No se encontró el contador de tareas en la barra superior",
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-11-api30-pixel4\\07-FALLO-sin-red-la-tarea-queda-pendiente-y-la-aplicaci-n-lo-avisa.png"
+    },
+    {
+      "nombre": "mantiene la sesión al volver desde el segundo plano",
+      "ok": false,
+      "ms": 4088,
+      "error": "La aplicación no volvió a la lista de tareas tras el segundo plano",
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-11-api30-pixel4\\08-FALLO-mantiene-la-sesi-n-al-volver-desde-el-segundo-plano.png"
+    },
+    {
+      "nombre": "la auditoría de seguridad pasa en el dispositivo",
+      "ok": false,
+      "ms": 31133,
+      "error": "No apareció en pantalla el texto \"Diagnóstico\"",
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-11-api30-pixel4\\09-FALLO-la-auditor-a-de-seguridad-pasa-en-el-dispositivo.png"
+    }
+  ]
+}

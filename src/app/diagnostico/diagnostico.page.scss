@@ -1,0 +1,51 @@
+ion-card-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+
+  th,
+  td {
+    padding: 0.3rem 0.25rem;
+    text-align: right;
+    border-bottom: 1px solid var(--ion-color-light-shade);
+  }
+
+  th:first-child,
+  td:first-child {
+    text-align: left;
+  }
+
+  thead th {
+    color: var(--ion-color-medium);
+    font-weight: 600;
+  }
+
+  tr.excedido td {
+    color: var(--ion-color-danger);
+  }
+}
+
+.resumen-auditoria {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin-bottom: 0.6rem;
+}
+
+.registro {
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.pie {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.72rem;
+  line-height: 1.3;
+}

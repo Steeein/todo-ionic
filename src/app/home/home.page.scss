@@ -86,3 +86,30 @@ ion-thumbnail {
   --size: 52px;
   --border-radius: 8px;
 }
+
+/* --- Unidad 3: barra de sincronización --- */
+.tarjeta-sync {
+  margin-bottom: 0.4rem;
+
+  ion-card-content {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+}
+
+.cabecera-sync {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin-bottom: 0.4rem;
+}
+
+.botones-sync {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+
+  ion-button {
+    margin: 0;
+  }
+}

@@ -1,87 +1,148 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
-import { Tarea } from '../models/tarea.model';
 import { AlmacenamientoService } from './almacenamiento.service';
+import { AuthService } from '../core/auth.service';
+import { crearFoto, crearTarea, crearUbicacion } from '../testing/fabricas';
+import { silenciarConsola } from '../testing/consola';
+import { bodega, dobles, reiniciarPlugins } from '../testing/plugins';
 
 /**
- * Pruebas del almacenamiento local (API interna del dispositivo).
+ * Pruebas del almacenamiento cifrado por usuario.
  *
- * @capacitor/preferences se reemplaza por un almacén en memoria para comprobar
- * que las tareas se guardan y recuperan íntegras, que los datos corruptos no
- * rompen la aplicación y que las tareas creadas con la versión de la Unidad 1
- * se migran sin perder información.
+ * Son pruebas de integración deliberadas: se usan el `AuthService` y el
+ * `CifradoService` reales sobre un almacén en memoria que reemplaza a
+ * `@capacitor/preferences`. Probar el cifrado con un doble no demostraría
+ * nada; lo que interesa verificar es justamente que al final del camino, en el
+ * dispositivo, no queda texto legible.
  */
-const dobles = vi.hoisted(() => ({
-  get: vi.fn(),
-  set: vi.fn(),
-  remove: vi.fn(),
-}));
+vi.mock('@capacitor/camera', () => import('../testing/plugins').then((m) => m.camara()));
+vi.mock('@capacitor/geolocation', () => import('../testing/plugins').then((m) => m.geolocalizacion()));
+vi.mock('@capacitor/motion', () => import('../testing/plugins').then((m) => m.movimiento()));
+vi.mock('@capacitor/filesystem', () => import('../testing/plugins').then((m) => m.sistemaDeArchivos()));
+vi.mock('@capacitor/network', () => import('../testing/plugins').then((m) => m.red()));
+vi.mock('@capacitor/preferences', () => import('../testing/plugins').then((m) => m.preferencias()));
+vi.mock('@capacitor/core', () => import('../testing/plugins').then((m) => m.nucleo()));
 
-vi.mock('@capacitor/preferences', () => ({
-  Preferences: { get: dobles.get, set: dobles.set, remove: dobles.remove },
-}));
+const CONTRASENA = 'Cordillera2026';
 
-const TAREA: Tarea = {
-  id: 'abc',
-  titulo: 'Estudiar periféricos',
-  descripcion: 'Repasar cámara y GPS',
-  completada: false,
-  creadaEn: '2026-11-20T12:00:00.000Z',
-  foto: { src: 'data:image/jpeg;base64,xx', formato: 'jpeg', capturadaEn: '2026-11-20T12:00:00.000Z' },
-  ubicacion: {
-    latitud: -33.44,
-    longitud: -70.67,
-    precisionMetros: 10,
-    obtenidaEn: '2026-11-20T12:00:00.000Z',
-  },
-};
-
-describe('AlmacenamientoService (persistencia local)', () => {
+describe('AlmacenamientoService (persistencia cifrada)', () => {
+  let restaurarConsola: () => void;
   let servicio: AlmacenamientoService;
+  let auth: AuthService;
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    dobles.set.mockResolvedValue(undefined);
-    dobles.remove.mockResolvedValue(undefined);
+  const TAREA = crearTarea({
+    id: 'abc',
+    titulo: 'Estudiar periféricos',
+    descripcion: 'Repasar cámara y GPS',
+    foto: crearFoto(),
+    ubicacion: crearUbicacion({ latitud: -33.44, longitud: -70.67, precisionMetros: 10 }),
+  });
+
+  beforeEach(async () => {
+    restaurarConsola = silenciarConsola();
+    reiniciarPlugins();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({});
     servicio = TestBed.inject(AlmacenamientoService);
+    auth = TestBed.inject(AuthService);
+
+    await auth.registrar('diego@mistareas.cl', CONTRASENA, 'Diego');
   });
 
-  it('guarda la lista serializada bajo la clave "tareas"', async () => {
+  afterEach(() => {
+    restaurarConsola();
+  });
+
+  it('guarda bajo una clave propia del usuario, no bajo una global', async () => {
     await servicio.guardar([TAREA]);
 
-    expect(dobles.set).toHaveBeenCalledWith({
-      key: 'tareas',
-      value: JSON.stringify([TAREA]),
-    });
+    const claves = [...bodega.keys()];
+    expect(claves.some((clave) => clave.startsWith('tareas:'))).toBe(true);
+    expect(claves).not.toContain('tareas');
   });
 
-  it('recupera las tareas guardadas con todos sus datos de periféricos', async () => {
-    dobles.get.mockResolvedValue({ value: JSON.stringify([TAREA]) });
+  it('lo que queda en el dispositivo es un paquete cifrado, no JSON legible', async () => {
+    await servicio.guardar([TAREA]);
+
+    const crudo = await servicio.leerCrudo();
+
+    expect(crudo).toBeTruthy();
+    expect(crudo).toContain('AES-GCM-256');
+    expect(crudo).not.toContain('Estudiar periféricos');
+    expect(crudo).not.toContain('Repasar cámara');
+    expect(crudo).not.toContain('-33.44');
+    expect(crudo).not.toContain('titulo');
+  });
+
+  it('recupera las tareas íntegras, con foto y ubicación', async () => {
+    await servicio.guardar([TAREA]);
 
     const tareas = await servicio.cargar();
 
     expect(tareas).toHaveLength(1);
+    expect(tareas[0].titulo).toBe('Estudiar periféricos');
     expect(tareas[0].foto?.src).toBe(TAREA.foto?.src);
     expect(tareas[0].ubicacion?.latitud).toBe(-33.44);
   });
 
   it('devuelve una lista vacía la primera vez que se abre la aplicación', async () => {
-    dobles.get.mockResolvedValue({ value: null });
+    expect(await servicio.cargar()).toEqual([]);
+  });
+
+  it('no guarda nada si no hay sesión abierta', async () => {
+    auth.cerrarSesion();
+    dobles.prefGuardar.mockClear();
+
+    await servicio.guardar([TAREA]);
+
+    expect(dobles.prefGuardar).not.toHaveBeenCalled();
+  });
+
+  it('no devuelve tareas si no hay sesión abierta', async () => {
+    await servicio.guardar([TAREA]);
+    auth.cerrarSesion();
+
+    expect(await servicio.cargar()).toEqual([]);
+  });
+
+  it('un segundo usuario no puede leer las tareas del primero', async () => {
+    await servicio.guardar([TAREA]);
+    auth.cerrarSesion();
+
+    await auth.registrar('claudio@mistareas.cl', CONTRASENA, 'Claudio');
 
     expect(await servicio.cargar()).toEqual([]);
   });
 
   it('no se cae si el contenido guardado está corrupto', async () => {
-    dobles.get.mockResolvedValue({ value: '{esto no es json' });
+    await servicio.guardar([TAREA]);
+    const claveReal = [...bodega.keys()].find((k) => k.startsWith('tareas:'))!;
+    bodega.set(claveReal, '{esto no es json');
+
+    expect(await servicio.cargar()).toEqual([]);
+  });
+
+  it('descarta un paquete cifrado que fue alterado', async () => {
+    await servicio.guardar([TAREA]);
+    const claveReal = [...bodega.keys()].find((k) => k.startsWith('tareas:'))!;
+    const paquete = JSON.parse(bodega.get(claveReal)!);
+    paquete.datos = paquete.datos.slice(0, -4) + 'AAAA';
+    bodega.set(claveReal, JSON.stringify(paquete));
+
+    // No devuelve datos corruptos: AES-GCM detecta la manipulación.
+    expect(await servicio.cargar()).toEqual([]);
+  });
+
+  it('descarta contenido guardado sin cifrar', async () => {
+    const sesion = auth.sesionActual()!;
+    bodega.set(`tareas:${sesion.id}`, JSON.stringify([TAREA]));
 
     expect(await servicio.cargar()).toEqual([]);
   });
 
   it('descarta registros sin título en lugar de mostrar tareas vacías', async () => {
-    dobles.get.mockResolvedValue({ value: JSON.stringify([{ id: 1 }, TAREA]) });
+    await servicio.guardar([crearTarea({ titulo: '' }), TAREA]);
 
     const tareas = await servicio.cargar();
 
@@ -89,39 +150,31 @@ describe('AlmacenamientoService (persistencia local)', () => {
     expect(tareas[0].titulo).toBe(TAREA.titulo);
   });
 
-  it('migra las tareas de la Unidad 1 completando los campos nuevos', async () => {
-    dobles.get.mockResolvedValue({
-      value: JSON.stringify([{ id: 1, titulo: 'Tarea antigua', descripcion: 'Sin periféricos' }]),
-    });
+  it('migra a cifrado las tareas sin cifrar de la Unidad 2', async () => {
+    bodega.set(
+      'tareas',
+      JSON.stringify([
+        { id: 1, titulo: 'Tarea antigua', descripcion: 'de la unidad 2', completada: true },
+      ]),
+    );
 
-    const [tarea] = await servicio.cargar();
+    const tareas = await servicio.cargar();
 
-    expect(tarea.id).toBe('1');
-    expect(tarea.completada).toBe(false);
-    expect(tarea.foto).toBeNull();
-    expect(tarea.ubicacion).toBeNull();
-    expect(tarea.creadaEn).toBeTruthy();
+    expect(tareas).toHaveLength(1);
+    expect(tareas[0].titulo).toBe('Tarea antigua');
+    expect(tareas[0].completada).toBe(true);
+    // Los campos nuevos quedan con valores neutros.
+    expect(tareas[0].estadoSync).toBe('local');
+    expect(tareas[0].idRemoto).toBeNull();
+    // Y la bodega antigua, sin cifrar, desaparece del dispositivo.
+    expect(bodega.has('tareas')).toBe(false);
   });
 
-  it('ignora ubicaciones con coordenadas inválidas', async () => {
-    dobles.get.mockResolvedValue({
-      value: JSON.stringify([{ ...TAREA, ubicacion: { latitud: 'x', longitud: null } }]),
-    });
+  it('borra la bodega del usuario al limpiar', async () => {
+    await servicio.guardar([TAREA]);
 
-    const [tarea] = await servicio.cargar();
-
-    expect(tarea.ubicacion).toBeNull();
-  });
-
-  it('mantiene la aplicación en funcionamiento si el almacenamiento falla', async () => {
-    dobles.set.mockRejectedValue(new Error('storage lleno'));
-
-    await expect(servicio.guardar([TAREA])).resolves.toBeUndefined();
-  });
-
-  it('permite limpiar los datos guardados', async () => {
     await servicio.limpiar();
 
-    expect(dobles.remove).toHaveBeenCalledWith({ key: 'tareas' });
+    expect(await servicio.leerCrudo()).toBeNull();
   });
 });

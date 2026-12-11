@@ -1,0 +1,14 @@
+Puntaje: 100 %
+
+M5-01 · La plataforma expone criptografía nativa
+M1-01 · Derivación de contraseñas con costo suficiente
+M1-03 · El archivo de usuarios no guarda contraseñas
+M1-04 · La política de contraseñas rechaza credenciales débiles
+M1-02 · Bloqueo tras intentos fallidos
+M3-01 · La sesión caduca por inactividad
+M9-01 · Los datos en el dispositivo están cifrados
+M5-02 · El tráfico con la API viaja cifrado
+M10-01 · No hay credenciales embebidas en el paquete
+M8-01 · El registro no filtra secretos
+M8-02 · El nivel de registro corresponde al entorno
+M6-01 · La foto y la ubicación no se envían al servicio remoto

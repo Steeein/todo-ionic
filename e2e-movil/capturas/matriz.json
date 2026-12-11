@@ -1,0 +1,25 @@
+{
+  "ejecutadaEn": "2026-12-11T03:03:32.571Z",
+  "resumen": [
+    {
+      "avd": "MisTareas_API30_Pixel4",
+      "etiqueta": "android-11-api30-pixel4",
+      "estado": "con fallos"
+    },
+    {
+      "avd": "MisTareas_API34_Pixel6",
+      "etiqueta": "android-14-api34-pixel6",
+      "estado": "todas aprobadas"
+    },
+    {
+      "avd": "MisTareas_API36_Pixel7",
+      "etiqueta": "android-16-api36-pixel7",
+      "estado": "con fallos"
+    },
+    {
+      "avd": "MisTareas_API36_Tablet",
+      "etiqueta": "android-16-api36-tablet",
+      "estado": "con fallos"
+    }
+  ]
+}

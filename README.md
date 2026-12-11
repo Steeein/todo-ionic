@@ -2,6 +2,11 @@
 
 ### Informe de la Evaluación Sumativa · Unidad 2
 
+> **Unidad 3** — emuladores, depuración y pruebas automatizadas: el anexo
+> técnico está en **[docs/unidad-3.md](docs/unidad-3.md)**. Allí están la matriz
+> de emuladores, las técnicas de depuración y las fallas reales que sacaron a
+> la luz, los tres niveles de pruebas y la auditoría de seguridad.
+
 | | |
 |---|---|
 | **Asignatura** | Desarrollo de Aplicaciones Móviles |

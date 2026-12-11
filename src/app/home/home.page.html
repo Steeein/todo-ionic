@@ -32,6 +32,7 @@
             placeholder="Ej: Estudiar Ionic"
             maxlength="60"
             [(ngModel)]="titulo"
+            data-test="campo-titulo"
           ></ion-input>
         </ion-item>
         <ion-item>
@@ -41,6 +42,7 @@
             placeholder="Ej: Repasar los periféricos de la unidad 2"
             maxlength="120"
             [(ngModel)]="descripcion"
+            data-test="campo-descripcion"
           ></ion-input>
         </ion-item>
       </ion-list>
@@ -52,6 +54,7 @@
           size="small"
           [disabled]="capturandoFoto"
           (click)="elegirOrigenFoto()"
+          data-test="boton-foto"
         >
           <ion-icon slot="start" name="camera-outline"></ion-icon>
           {{ foto ? 'Cambiar foto' : 'Adjuntar foto' }}
@@ -62,6 +65,7 @@
           size="small"
           [disabled]="buscandoUbicacion"
           (click)="capturarUbicacion()"
+          data-test="boton-ubicacion"
         >
           @if (buscandoUbicacion) {
             <ion-spinner slot="start" name="dots"></ion-spinner>
@@ -73,7 +77,7 @@
       </div>
 
       @if (foto) {
-        <div class="vista-previa">
+        <div class="vista-previa" data-test="vista-previa-foto">
           <img [src]="foto.src" alt="Vista previa de la foto adjunta" />
           <ion-button fill="clear" color="danger" size="small" (click)="quitarFoto()">
             <ion-icon slot="start" name="trash-outline"></ion-icon>
@@ -83,7 +87,7 @@
       }
 
       @if (ubicacion) {
-        <ion-chip color="tertiary" class="chip-ubicacion">
+        <ion-chip color="tertiary" class="chip-ubicacion" data-test="chip-ubicacion">
           <ion-icon name="navigate-circle-outline"></ion-icon>
           <ion-label>
             {{ ubicacion.latitud }}, {{ ubicacion.longitud }} (±{{ ubicacion.precisionMetros }} m)
@@ -97,6 +101,7 @@
         class="ion-margin-top"
         [disabled]="!formularioValido"
         (click)="guardar()"
+        data-test="boton-guardar"
       >
         <ion-icon
           slot="start"
@@ -114,25 +119,74 @@
     </ion-card-content>
   </ion-card>
 
+  <ion-card class="tarjeta-sync">
+    <ion-card-content>
+      <div class="cabecera-sync">
+        <ion-chip
+          [color]="conexion.enLinea ? 'success' : 'danger'"
+          data-test="chip-conexion"
+        >
+          <ion-icon
+            [name]="conexion.enLinea ? 'cloud-upload-outline' : 'cloud-offline-outline'"
+          ></ion-icon>
+          <ion-label>{{ conexion.enLinea ? conexion.tipo : 'sin conexión' }}</ion-label>
+        </ion-chip>
+        <ion-chip
+          [color]="pendientesDeSincronizar ? 'warning' : 'medium'"
+          data-test="chip-pendientes"
+        >
+          <ion-label>{{ pendientesDeSincronizar }} por enviar</ion-label>
+        </ion-chip>
+      </div>
+
+      <div class="botones-sync">
+        <ion-button
+          fill="outline"
+          size="small"
+          [disabled]="trabajandoConRed"
+          (click)="sincronizar()"
+          data-test="boton-sincronizar"
+        >
+          <ion-icon slot="start" name="sync-outline"></ion-icon>
+          Sincronizar
+        </ion-button>
+        <ion-button
+          fill="outline"
+          size="small"
+          [disabled]="trabajandoConRed"
+          (click)="importar()"
+          data-test="boton-importar"
+        >
+          <ion-icon slot="start" name="cloud-download-outline"></ion-icon>
+          Importar de la API
+        </ion-button>
+      </div>
+      @if (trabajandoConRed) {
+        <ion-progress-bar type="indeterminate" data-test="progreso-sync"></ion-progress-bar>
+      }
+    </ion-card-content>
+  </ion-card>
+
   <ion-list-header>
     <ion-label>Tareas registradas</ion-label>
   </ion-list-header>
 
   @if (tareas.length === 0) {
-    <div class="estado-vacio">
+    <div class="estado-vacio" data-test="estado-vacio">
       <ion-icon name="list-outline"></ion-icon>
       <p>Aún no tienes tareas registradas.</p>
       <p class="pista">Usa el formulario de arriba para agregar la primera.</p>
     </div>
   } @else {
-    <ion-list>
+    <ion-list data-test="lista-tareas">
       @for (tarea of tareas; track tarea.id) {
-        <ion-item [class.item-en-edicion]="tarea.id === idEnEdicion">
+        <ion-item [class.item-en-edicion]="tarea.id === idEnEdicion" data-test="item-tarea">
           <ion-checkbox
             slot="start"
             [checked]="tarea.completada"
             [attr.aria-label]="'Marcar ' + tarea.titulo"
             (ionChange)="alternar(tarea)"
+            data-test="check-tarea"
           ></ion-checkbox>
 
           @if (tarea.foto) {
@@ -142,8 +196,15 @@
           }
 
           <ion-label class="ion-text-wrap">
-            <h2 [class.completada]="tarea.completada">{{ tarea.titulo }}</h2>
+            <h2 [class.completada]="tarea.completada" data-test="titulo-tarea">
+              {{ tarea.titulo }}
+            </h2>
             <p>{{ tarea.descripcion }}</p>
+            <p class="meta">
+              <ion-badge [color]="insignia(tarea).color" data-test="insignia-sync">
+                {{ insignia(tarea).texto }}
+              </ion-badge>
+            </p>
             @if (tarea.ubicacion) {
               <p class="meta">
                 <ion-icon name="location-outline"></ion-icon>
@@ -161,6 +222,7 @@
             color="medium"
             [attr.aria-label]="'Editar ' + tarea.titulo"
             (click)="editar(tarea)"
+            data-test="boton-editar"
           >
             <ion-icon slot="icon-only" name="create-outline"></ion-icon>
           </ion-button>
@@ -171,6 +233,7 @@
             color="danger"
             [attr.aria-label]="'Eliminar ' + tarea.titulo"
             (click)="confirmarEliminar(tarea)"
+            data-test="boton-eliminar"
           >
             <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
           </ion-button>

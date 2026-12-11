@@ -1,6 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
+import { EstadoPermiso } from '../models/periferico.model';
+import { PermisosService } from './permisos.service';
+import { dobles, reiniciarPlugins } from '../testing/plugins';
 import { UbicacionService } from './ubicacion.service';
 
 /**
@@ -11,37 +14,13 @@ import { UbicacionService } from './ubicacion.service';
  * válida, coordenadas fuera de rango, precisión insuficiente, permiso denegado,
  * tiempo agotado y ausencia de señal.
  */
-const dobles = vi.hoisted(() => ({
-  getCurrentPosition: vi.fn(),
-  checkPermissions: vi.fn(),
-  requestPermissions: vi.fn(),
-  isNativePlatform: vi.fn(() => true),
-  isPluginAvailable: vi.fn(() => true),
-  getPlatform: vi.fn(() => 'android'),
-}));
-
-vi.mock('@capacitor/geolocation', () => ({
-  Geolocation: {
-    getCurrentPosition: dobles.getCurrentPosition,
-    checkPermissions: dobles.checkPermissions,
-    requestPermissions: dobles.requestPermissions,
-  },
-}));
-
-vi.mock('@capacitor/core', () => ({
-  Capacitor: {
-    isNativePlatform: dobles.isNativePlatform,
-    isPluginAvailable: dobles.isPluginAvailable,
-    getPlatform: dobles.getPlatform,
-    convertFileSrc: (ruta: string) => ruta,
-  },
-}));
-
-vi.mock('@capacitor/camera', () => ({
-  Camera: { checkPermissions: vi.fn(), requestPermissions: vi.fn(), getPhoto: vi.fn() },
-  CameraResultType: { DataUrl: 'dataUrl' },
-  CameraSource: { Camera: 'CAMERA', Photos: 'PHOTOS' },
-}));
+vi.mock('@capacitor/camera', () => import('../testing/plugins').then((m) => m.camara()));
+vi.mock('@capacitor/geolocation', () => import('../testing/plugins').then((m) => m.geolocalizacion()));
+vi.mock('@capacitor/motion', () => import('../testing/plugins').then((m) => m.movimiento()));
+vi.mock('@capacitor/filesystem', () => import('../testing/plugins').then((m) => m.sistemaDeArchivos()));
+vi.mock('@capacitor/network', () => import('../testing/plugins').then((m) => m.red()));
+vi.mock('@capacitor/preferences', () => import('../testing/plugins').then((m) => m.preferencias()));
+vi.mock('@capacitor/core', () => import('../testing/plugins').then((m) => m.nucleo()));
 
 function posicion(coords: Partial<GeolocationCoordinates>) {
   return {
@@ -59,21 +38,42 @@ function posicion(coords: Partial<GeolocationCoordinates>) {
   };
 }
 
+/**
+ * El servicio de permisos se sustituye por un doble inyectado en lugar de
+ * conducirlo indirectamente a través del plugin.
+ *
+ * El motivo es de fiabilidad de la propia suite: la gestión de permisos ya
+ * tiene sus pruebas en `permisos.service.spec.ts`, y hacerla pasar aquí por el
+ * mismo plugin dejaba estas pruebas a merced de qué archivo registraba primero
+ * el doble de `@capacitor/geolocation`, con fallos que aparecían y
+ * desaparecían según el orden de ejecución. Inyectando el colaborador, cada
+ * prueba controla exactamente la condición que quiere verificar.
+ */
+const permisos = {
+  asegurarUbicacion: vi.fn<() => Promise<EstadoPermiso>>(),
+  mensajeDeRechazo: vi.fn((_periferico: string, estado: string) =>
+    estado === 'bloqueado'
+      ? 'Permiso de ubicación bloqueado. Actívalo en los ajustes del sistema.'
+      : 'Permiso de ubicación denegado por el usuario.',
+  ),
+};
+
 describe('UbicacionService (periférico GPS)', () => {
   let servicio: UbicacionService;
 
   beforeEach(() => {
-    vi.clearAllMocks();
-    dobles.isNativePlatform.mockReturnValue(true);
-    dobles.isPluginAvailable.mockReturnValue(true);
-    dobles.checkPermissions.mockResolvedValue({ location: 'granted', coarseLocation: 'granted' });
+    reiniciarPlugins();
+    dobles.gpsVerificarPermisos.mockResolvedValue({ location: 'granted', coarseLocation: 'granted' });
+    permisos.asegurarUbicacion.mockResolvedValue('concedido');
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({
+      providers: [{ provide: PermisosService, useValue: permisos }],
+    });
     servicio = TestBed.inject(UbicacionService);
   });
 
   it('entrega una ubicación validada y redondeada cuando el GPS responde', async () => {
-    dobles.getCurrentPosition.mockResolvedValue(posicion({}));
+    dobles.gpsPosicionActual.mockResolvedValue(posicion({}));
 
     const resultado = await servicio.obtenerActual();
 
@@ -88,17 +88,17 @@ describe('UbicacionService (periférico GPS)', () => {
   });
 
   it('pide alta precisión y limita el tiempo de espera', async () => {
-    dobles.getCurrentPosition.mockResolvedValue(posicion({}));
+    dobles.gpsPosicionActual.mockResolvedValue(posicion({}));
 
     await servicio.obtenerActual();
 
-    expect(dobles.getCurrentPosition).toHaveBeenCalledWith(
+    expect(dobles.gpsPosicionActual).toHaveBeenCalledWith(
       expect.objectContaining({ enableHighAccuracy: true, timeout: 10_000 }),
     );
   });
 
   it('rechaza coordenadas fuera de rango en lugar de guardarlas', async () => {
-    dobles.getCurrentPosition.mockResolvedValue(posicion({ latitude: 120 }));
+    dobles.gpsPosicionActual.mockResolvedValue(posicion({ latitude: 120 }));
 
     const resultado = await servicio.obtenerActual();
 
@@ -109,7 +109,7 @@ describe('UbicacionService (periférico GPS)', () => {
   });
 
   it('rechaza lecturas sin precisión confiable', async () => {
-    dobles.getCurrentPosition.mockResolvedValue(posicion({ accuracy: 9_999 }));
+    dobles.gpsPosicionActual.mockResolvedValue(posicion({ accuracy: 9_999 }));
 
     const resultado = await servicio.obtenerActual();
 
@@ -120,7 +120,7 @@ describe('UbicacionService (periférico GPS)', () => {
   });
 
   it('rechaza valores no numéricos entregados por el sistema', async () => {
-    dobles.getCurrentPosition.mockResolvedValue(posicion({ longitude: Number.NaN }));
+    dobles.gpsPosicionActual.mockResolvedValue(posicion({ longitude: Number.NaN }));
 
     const resultado = await servicio.obtenerActual();
 
@@ -128,11 +128,11 @@ describe('UbicacionService (periférico GPS)', () => {
   });
 
   it('no consulta el GPS si el permiso está bloqueado', async () => {
-    dobles.checkPermissions.mockResolvedValue({ location: 'denied', coarseLocation: 'denied' });
+    permisos.asegurarUbicacion.mockResolvedValue('bloqueado');
 
     const resultado = await servicio.obtenerActual();
 
-    expect(dobles.getCurrentPosition).not.toHaveBeenCalled();
+    expect(dobles.gpsPosicionActual).not.toHaveBeenCalled();
     expect(resultado.ok).toBe(false);
     if (!resultado.ok) {
       expect(resultado.motivo).toBe('permiso-bloqueado');
@@ -140,20 +140,17 @@ describe('UbicacionService (periférico GPS)', () => {
     }
   });
 
-  it('solicita el permiso sólo cuando todavía no fue concedido', async () => {
-    dobles.checkPermissions.mockResolvedValue({ location: 'prompt', coarseLocation: 'prompt' });
-    dobles.requestPermissions.mockResolvedValue({ location: 'granted', coarseLocation: 'granted' });
-    dobles.getCurrentPosition.mockResolvedValue(posicion({}));
+  it('pide el permiso antes de consultar el GPS, una sola vez', async () => {
+    dobles.gpsPosicionActual.mockResolvedValue(posicion({}));
 
     const resultado = await servicio.obtenerActual();
 
-    expect(dobles.requestPermissions).toHaveBeenCalledTimes(1);
+    expect(permisos.asegurarUbicacion).toHaveBeenCalledTimes(1);
     expect(resultado.ok).toBe(true);
   });
 
   it('informa permiso denegado cuando el usuario rechaza la solicitud', async () => {
-    dobles.checkPermissions.mockResolvedValue({ location: 'prompt', coarseLocation: 'prompt' });
-    dobles.requestPermissions.mockResolvedValue({ location: 'denied', coarseLocation: 'denied' });
+    permisos.asegurarUbicacion.mockResolvedValue('denegado');
 
     const resultado = await servicio.obtenerActual();
 
@@ -164,7 +161,7 @@ describe('UbicacionService (periférico GPS)', () => {
   });
 
   it('traduce el código 3 del sistema a "tiempo-agotado"', async () => {
-    dobles.getCurrentPosition.mockRejectedValue({ code: 3, message: 'Timeout expired' });
+    dobles.gpsPosicionActual.mockRejectedValue({ code: 3, message: 'Timeout expired' });
 
     const resultado = await servicio.obtenerActual();
 
@@ -175,7 +172,7 @@ describe('UbicacionService (periférico GPS)', () => {
   });
 
   it('traduce el código 2 del sistema a "no-disponible"', async () => {
-    dobles.getCurrentPosition.mockRejectedValue({ code: 2, message: 'Position unavailable' });
+    dobles.gpsPosicionActual.mockRejectedValue({ code: 2, message: 'Position unavailable' });
 
     const resultado = await servicio.obtenerActual();
 
@@ -186,7 +183,7 @@ describe('UbicacionService (periférico GPS)', () => {
   });
 
   it('informa que el periférico no existe cuando el plugin no está disponible', async () => {
-    dobles.isPluginAvailable.mockReturnValue(false);
+    dobles.pluginDisponible.mockReturnValue(false);
 
     const resultado = await servicio.obtenerActual();
 

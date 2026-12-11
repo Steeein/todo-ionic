@@ -7,8 +7,10 @@ import { vi } from 'vitest';
 import { FotoTarea, UbicacionTarea, exito, fallo } from '../models/periferico.model';
 import { Tarea } from '../models/tarea.model';
 import { CamaraService } from '../services/camara.service';
+import { SincronizacionService } from '../services/sincronizacion.service';
 import { TareaService } from '../services/tarea.service';
 import { UbicacionService } from '../services/ubicacion.service';
+import { crearTarea } from '../testing/fabricas';
 import { HomePageModule } from './home.module';
 import { HomePage } from './home.page';
 
@@ -44,6 +46,14 @@ describe('HomePage', () => {
     actualizar: vi.fn().mockResolvedValue(undefined),
     eliminar: vi.fn().mockResolvedValue(undefined),
     alternarCompletada: vi.fn().mockResolvedValue(undefined),
+    sincronizar: vi.fn(),
+    importarDesdeApi: vi.fn(),
+  };
+  const sincronizacion = {
+    estadoConexion: vi.fn().mockResolvedValue({ enLinea: true, tipo: 'wifi' }),
+    pendientes: vi.fn((tareas: Tarea[]) =>
+      tareas.filter((t) => t.estadoSync === 'pendiente' || t.estadoSync === 'local'),
+    ),
   };
   const camara = { capturar: vi.fn(), eliminar: vi.fn() };
   const ubicacion = { obtenerActual: vi.fn() };
@@ -54,6 +64,21 @@ describe('HomePage', () => {
     vi.clearAllMocks();
     tareas$.next([]);
     controlador.create.mockResolvedValue({ present: presentar });
+    sincronizacion.estadoConexion.mockResolvedValue({ enLinea: true, tipo: 'wifi' });
+    tareaService.sincronizar.mockResolvedValue({
+      ok: true,
+      mensaje: 'Se enviaron 1 tarea(s) al servicio remoto.',
+      enviadas: 1,
+      fallidas: 0,
+      tareas: [],
+    });
+    tareaService.importarDesdeApi.mockResolvedValue({
+      ok: true,
+      mensaje: 'Se importaron 2 tarea(s) desde el servicio remoto.',
+      importadas: 2,
+      omitidas: 0,
+      tareas: [],
+    });
 
     await TestBed.configureTestingModule({
       imports: [HomePageModule, RouterModule.forRoot([])],
@@ -61,6 +86,7 @@ describe('HomePage', () => {
         { provide: TareaService, useValue: tareaService },
         { provide: CamaraService, useValue: camara },
         { provide: UbicacionService, useValue: ubicacion },
+        { provide: SincronizacionService, useValue: sincronizacion },
         { provide: ToastController, useValue: controlador },
         { provide: AlertController, useValue: controlador },
         { provide: ActionSheetController, useValue: controlador },
@@ -78,15 +104,7 @@ describe('HomePage', () => {
 
   it('muestra las tareas publicadas por el servicio', () => {
     tareas$.next([
-      {
-        id: '1',
-        titulo: 'Tarea',
-        descripcion: 'desc',
-        completada: false,
-        creadaEn: '2026-11-20T12:00:00.000Z',
-        foto: null,
-        ubicacion: null,
-      },
+      crearTarea({ id: '1', titulo: 'Tarea', descripcion: 'desc' }),
     ]);
 
     expect(component.tareas).toHaveLength(1);
@@ -168,15 +186,13 @@ describe('HomePage', () => {
   });
 
   it('carga en el formulario los datos de la tarea en edición', () => {
-    const tarea: Tarea = {
+    const tarea: Tarea = crearTarea({
       id: '9',
       titulo: 'Editar',
       descripcion: 'desc',
-      completada: false,
-      creadaEn: '2026-11-20T12:00:00.000Z',
       foto: FOTO,
       ubicacion: UBICACION,
-    };
+    });
 
     component.editar(tarea);
 
@@ -188,5 +204,83 @@ describe('HomePage', () => {
   it('construye el enlace al mapa con las coordenadas registradas', () => {
     expect(component.enlaceMapa(UBICACION)).toContain('mlat=-33.44');
     expect(component.enlaceMapa(UBICACION)).toContain('mlon=-70.67');
+  });
+
+  // --- Unidad 3: integración con el servicio web --------------------------
+
+  it('muestra el estado de la conexión al abrir la página', async () => {
+    await component.ngOnInit();
+
+    expect(component.conexion.enLinea).toBe(true);
+    expect(component.conexion.tipo).toBe('wifi');
+  });
+
+  it('cuenta las tareas que todavía no llegaron al servicio remoto', () => {
+    tareas$.next([
+      crearTarea({ estadoSync: 'pendiente' }),
+      crearTarea({ estadoSync: 'sincronizada' }),
+    ]);
+
+    expect(component.pendientesDeSincronizar).toBe(1);
+  });
+
+  it('sincroniza y avisa el resultado al usuario', async () => {
+    await component.sincronizar();
+
+    expect(tareaService.sincronizar).toHaveBeenCalled();
+    expect(controlador.create).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining('Se enviaron') }),
+    );
+  });
+
+  it('importa desde la API externa y avisa el resultado', async () => {
+    await component.importar();
+
+    expect(tareaService.importarDesdeApi).toHaveBeenCalled();
+    expect(controlador.create).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining('Se importaron') }),
+    );
+  });
+
+  it('avisa en tono de advertencia cuando la sincronización no fue completa', async () => {
+    tareaService.sincronizar.mockResolvedValue({
+      ok: false,
+      mensaje: 'Sin conexión. Las tareas quedan guardadas y se enviarán más tarde.',
+      enviadas: 0,
+      fallidas: 0,
+      tareas: [],
+    });
+
+    await component.sincronizar();
+
+    expect(controlador.create).toHaveBeenCalledWith(
+      expect.objectContaining({ color: 'warning' }),
+    );
+  });
+
+  it('no lanza dos sincronizaciones simultáneas', async () => {
+    let resolver: (valor: unknown) => void = () => undefined;
+    tareaService.sincronizar.mockReturnValue(
+      new Promise((resolve) => {
+        resolver = resolve;
+      }),
+    );
+
+    const primera = component.sincronizar();
+    await component.sincronizar(); // Debe salir de inmediato.
+
+    expect(tareaService.sincronizar).toHaveBeenCalledTimes(1);
+
+    resolver({ ok: true, mensaje: 'listo', enviadas: 0, fallidas: 0, tareas: [] });
+    await primera;
+    expect(component.trabajandoConRed).toBe(false);
+  });
+
+  it('describe el estado de sincronización de cada tarea', () => {
+    expect(component.insignia(crearTarea({ estadoSync: 'sincronizada' })).texto).toBe(
+      'sincronizada',
+    );
+    expect(component.insignia(crearTarea({ estadoSync: 'importada' })).texto).toBe('importada');
+    expect(component.insignia(crearTarea({ estadoSync: 'pendiente' })).color).toBe('warning');
   });
 });

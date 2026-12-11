@@ -1,0 +1,121 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>Mis Tareas</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="portada">
+    <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+    <h1>{{ esCrear ? 'Crear una cuenta' : 'Iniciar sesión' }}</h1>
+    <p>
+      Tus tareas, fotos y ubicaciones se guardan cifradas en este dispositivo y
+      sólo se pueden abrir con tu contraseña.
+    </p>
+  </div>
+
+  <ion-segment [value]="modo" (ionChange)="cambiarModo($any($event.detail.value))">
+    <ion-segment-button value="entrar" data-test="modo-entrar">
+      <ion-label>Entrar</ion-label>
+    </ion-segment-button>
+    <ion-segment-button value="crear" data-test="modo-crear">
+      <ion-label>Crear cuenta</ion-label>
+    </ion-segment-button>
+  </ion-segment>
+
+  <form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+    @if (esCrear) {
+      <ion-item>
+        <ion-icon name="person-outline" slot="start" aria-hidden="true"></ion-icon>
+        <ion-input
+          label="Nombre"
+          labelPlacement="floating"
+          formControlName="nombre"
+          autocomplete="name"
+          data-test="campo-nombre"
+        ></ion-input>
+      </ion-item>
+      @if (formulario.get('nombre')?.touched && formulario.get('nombre')?.invalid) {
+        <ion-note color="danger" class="nota">Escribe tu nombre.</ion-note>
+      }
+    }
+
+    <ion-item>
+      <ion-icon name="mail-outline" slot="start" aria-hidden="true"></ion-icon>
+      <ion-input
+        label="Correo"
+        labelPlacement="floating"
+        type="email"
+        formControlName="correo"
+        autocomplete="email"
+        data-test="campo-correo"
+      ></ion-input>
+    </ion-item>
+    @if (formulario.get('correo')?.touched && formulario.get('correo')?.invalid) {
+      <ion-note color="danger" class="nota">Escribe un correo válido.</ion-note>
+    }
+
+    <ion-item>
+      <ion-icon name="lock-closed-outline" slot="start" aria-hidden="true"></ion-icon>
+      <ion-input
+        label="Contraseña"
+        labelPlacement="floating"
+        [type]="mostrarContrasena ? 'text' : 'password'"
+        formControlName="contrasena"
+        autocomplete="current-password"
+        data-test="campo-contrasena"
+      ></ion-input>
+      <ion-button
+        fill="clear"
+        slot="end"
+        type="button"
+        (click)="mostrarContrasena = !mostrarContrasena"
+        [attr.aria-label]="mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+      >
+        <ion-icon
+          slot="icon-only"
+          [name]="mostrarContrasena ? 'eye-off-outline' : 'eye-outline'"
+        ></ion-icon>
+      </ion-button>
+    </ion-item>
+
+    @if (problemasContrasena.length) {
+      <ion-list lines="none" class="politica" data-test="politica-contrasena">
+        @for (problema of problemasContrasena; track problema) {
+          <ion-item>
+            <ion-note color="danger">{{ problema }}</ion-note>
+          </ion-item>
+        }
+      </ion-list>
+    }
+
+    @if (mensajeError) {
+      <ion-text color="danger">
+        <p class="error" data-test="mensaje-error">{{ mensajeError }}</p>
+      </ion-text>
+    }
+
+    <ion-button
+      expand="block"
+      type="submit"
+      [disabled]="trabajando || formulario.invalid"
+      data-test="boton-enviar"
+    >
+      @if (trabajando) {
+        <ion-spinner name="dots"></ion-spinner>
+      } @else {
+        <ion-icon
+          slot="start"
+          [name]="esCrear ? 'person-add-outline' : 'log-in-outline'"
+        ></ion-icon>
+        {{ esCrear ? 'Crear cuenta y entrar' : 'Entrar' }}
+      }
+    </ion-button>
+  </form>
+
+  <ion-note class="pie">
+    La contraseña no se guarda en ninguna parte: se verifica con PBKDF2-SHA256
+    y 210.000 iteraciones. Si la olvidas, las tareas cifradas no se pueden
+    recuperar.
+  </ion-note>
+</ion-content>

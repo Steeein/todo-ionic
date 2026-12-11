@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 
 import { LecturaSensor } from '../models/periferico.model';
 import { SensorService } from './sensor.service';
+import { dobles, reiniciarPlugins } from '../testing/plugins';
 
 /**
  * Pruebas automatizadas del sensor de movimiento (acelerómetro).
@@ -12,36 +13,13 @@ import { SensorService } from './sensor.service';
  * el rendimiento, el descarte de lecturas inválidas, la detección de agitación
  * y la liberación del listener al detener la escucha.
  */
-const dobles = vi.hoisted(() => ({
-  addListener: vi.fn(),
-  remove: vi.fn(),
-  getPlatform: vi.fn(() => 'android'),
-  isNativePlatform: vi.fn(() => true),
-  isPluginAvailable: vi.fn(() => true),
-}));
-
-vi.mock('@capacitor/motion', () => ({
-  Motion: { addListener: dobles.addListener },
-}));
-
-vi.mock('@capacitor/core', () => ({
-  Capacitor: {
-    getPlatform: dobles.getPlatform,
-    isNativePlatform: dobles.isNativePlatform,
-    isPluginAvailable: dobles.isPluginAvailable,
-    convertFileSrc: (ruta: string) => ruta,
-  },
-}));
-
-vi.mock('@capacitor/camera', () => ({
-  Camera: { checkPermissions: vi.fn(), requestPermissions: vi.fn(), getPhoto: vi.fn() },
-  CameraResultType: { DataUrl: 'dataUrl' },
-  CameraSource: { Camera: 'CAMERA', Photos: 'PHOTOS' },
-}));
-
-vi.mock('@capacitor/geolocation', () => ({
-  Geolocation: { checkPermissions: vi.fn(), requestPermissions: vi.fn(), getCurrentPosition: vi.fn() },
-}));
+vi.mock('@capacitor/camera', () => import('../testing/plugins').then((m) => m.camara()));
+vi.mock('@capacitor/geolocation', () => import('../testing/plugins').then((m) => m.geolocalizacion()));
+vi.mock('@capacitor/motion', () => import('../testing/plugins').then((m) => m.movimiento()));
+vi.mock('@capacitor/filesystem', () => import('../testing/plugins').then((m) => m.sistemaDeArchivos()));
+vi.mock('@capacitor/network', () => import('../testing/plugins').then((m) => m.red()));
+vi.mock('@capacitor/preferences', () => import('../testing/plugins').then((m) => m.preferencias()));
+vi.mock('@capacitor/core', () => import('../testing/plugins').then((m) => m.nucleo()));
 
 type Oyente = (evento: unknown) => void;
 
@@ -52,15 +30,17 @@ function evento(x: number, y: number, z: number) {
 describe('SensorService (acelerómetro)', () => {
   let servicio: SensorService;
   let emitir: Oyente;
+  const quitarOyente = vi.fn();
 
   beforeEach(async () => {
-    vi.clearAllMocks();
+    reiniciarPlugins();
+    quitarOyente.mockClear();
     vi.useFakeTimers();
     // jsdom no define DeviceMotionEvent: se simula su presencia.
     (globalThis as Record<string, unknown>)['DeviceMotionEvent'] = class {};
-    dobles.addListener.mockImplementation((_nombre: string, oyente: Oyente) => {
+    dobles.movimientoEscuchar.mockImplementation((_nombre: string, oyente: Oyente) => {
       emitir = oyente;
-      return Promise.resolve({ remove: dobles.remove });
+      return Promise.resolve({ remove: quitarOyente });
     });
 
     TestBed.resetTestingModule();
@@ -78,7 +58,7 @@ describe('SensorService (acelerómetro)', () => {
     const resultado = await servicio.iniciar();
 
     expect(resultado.ok).toBe(true);
-    expect(dobles.addListener).toHaveBeenCalledWith('accel', expect.any(Function));
+    expect(dobles.movimientoEscuchar).toHaveBeenCalledWith('accel', expect.any(Function));
     expect(servicio.activo).toBe(true);
   });
 
@@ -138,7 +118,7 @@ describe('SensorService (acelerómetro)', () => {
 
     await servicio.detener();
 
-    expect(dobles.remove).toHaveBeenCalledTimes(1);
+    expect(quitarOyente).toHaveBeenCalledTimes(1);
     expect(servicio.activo).toBe(false);
   });
 
@@ -146,7 +126,7 @@ describe('SensorService (acelerómetro)', () => {
     await servicio.iniciar();
     await servicio.iniciar();
 
-    expect(dobles.addListener).toHaveBeenCalledTimes(1);
+    expect(dobles.movimientoEscuchar).toHaveBeenCalledTimes(1);
   });
 
   it('informa "no-disponible" si el entorno no expone el sensor', async () => {
@@ -161,7 +141,7 @@ describe('SensorService (acelerómetro)', () => {
   });
 
   it('devuelve un fallo controlado si el plugin lanza un error', async () => {
-    dobles.addListener.mockRejectedValue(new Error('sensor ocupado'));
+    dobles.movimientoEscuchar.mockRejectedValue(new Error('sensor ocupado'));
 
     const resultado = await servicio.iniciar();
 

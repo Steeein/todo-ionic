@@ -1,0 +1,70 @@
+{
+  "ejecutadaEn": "2026-12-11T02:13:10.667Z",
+  "emulador": "MisTareas_API36_Tablet",
+  "dispositivo": "emulator-5554",
+  "paquete": "C:\\Users\\diego\\proyectos\\todo-ionic\\android\\app\\build\\outputs\\apk\\debug\\app-debug.apk",
+  "lineasLogcat": 738,
+  "total": 9,
+  "aprobadas": 5,
+  "fallidas": 4,
+  "casos": [
+    {
+      "nombre": "la aplicación instalada arranca en la pantalla de acceso",
+      "ok": true,
+      "ms": 5725,
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-16-api36-tablet\\01-ok-la-aplicaci-n-instalada-arranca-en-la-pantalla-de-acceso.png"
+    },
+    {
+      "nombre": "crea la cuenta y abre la lista de tareas vacía",
+      "ok": true,
+      "ms": 52845,
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-16-api36-tablet\\02-ok-crea-la-cuenta-y-abre-la-lista-de-tareas-vac-a.png"
+    },
+    {
+      "nombre": "agrega una tarea escribiendo con el teclado del dispositivo",
+      "ok": true,
+      "ms": 10009,
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-16-api36-tablet\\03-ok-agrega-una-tarea-escribiendo-con-el-teclado-del-dispositivo.png"
+    },
+    {
+      "nombre": "registra la ubicación que informa el GPS del dispositivo",
+      "ok": true,
+      "ms": 5156,
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-16-api36-tablet\\04-ok-registra-la-ubicaci-n-que-informa-el-gps-del-dispositivo.png"
+    },
+    {
+      "nombre": "adjunta una foto tomada con la cámara del dispositivo",
+      "ok": false,
+      "ms": 28271,
+      "error": "No apareció en pantalla el texto \"Tomar foto\"",
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-16-api36-tablet\\05-FALLO-adjunta-una-foto-tomada-con-la-c-mara-del-dispositivo.png"
+    },
+    {
+      "nombre": "guarda la tarea con la foto y la ubicación adjuntas",
+      "ok": false,
+      "ms": 468,
+      "error": "No se encontró el contador de tareas en la barra superior",
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-16-api36-tablet\\06-FALLO-guarda-la-tarea-con-la-foto-y-la-ubicaci-n-adjuntas.png"
+    },
+    {
+      "nombre": "sin red la tarea queda pendiente y la aplicación lo avisa",
+      "ok": false,
+      "ms": 1679,
+      "error": "No se encontró el contador de tareas en la barra superior",
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-16-api36-tablet\\07-FALLO-sin-red-la-tarea-queda-pendiente-y-la-aplicaci-n-lo-avisa.png"
+    },
+    {
+      "nombre": "mantiene la sesión al volver desde el segundo plano",
+      "ok": false,
+      "ms": 8337,
+      "error": "La aplicación no volvió a la lista de tareas tras el segundo plano",
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-16-api36-tablet\\08-FALLO-mantiene-la-sesi-n-al-volver-desde-el-segundo-plano.png"
+    },
+    {
+      "nombre": "la auditoría de seguridad pasa en el dispositivo",
+      "ok": true,
+      "ms": 35282,
+      "captura": "C:\\Users\\diego\\proyectos\\todo-ionic\\e2e-movil\\capturas\\android-16-api36-tablet\\09-ok-la-auditor-a-de-seguridad-pasa-en-el-dispositivo.png"
+    }
+  ]
+}

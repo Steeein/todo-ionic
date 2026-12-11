@@ -10,7 +10,14 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
-    "test:ci": "ng test --configuration ci"
+    "test:ci": "ng test --configuration ci",
+    "test:estabilidad": "sh scripts/estabilidad.sh 10",
+    "e2e": "npm run build && node scripts/e2e.mjs 8201",
+    "e2e:abrir": "npm run build && node scripts/e2e.mjs 8201 --abrir",
+    "e2e:movil": "node e2e-movil/pruebas-appium.mjs",
+    "appium": "node scripts/appium.mjs",
+    "servir": "node scripts/servidor-estatico.mjs www 8201",
+    "e2e:matriz": "node scripts/matriz-movil.mjs"
   },
   "private": true,
   "dependencies": {
@@ -30,6 +37,7 @@
     "@capacitor/haptics": "8.0.2",
     "@capacitor/keyboard": "8.0.6",
     "@capacitor/motion": "^8.0.1",
+    "@capacitor/network": "^8.0.1",
     "@capacitor/preferences": "^8.0.1",
     "@capacitor/status-bar": "8.0.4",
     "@ionic/angular": "^9.0.0",
@@ -46,11 +54,20 @@
     "@capacitor/cli": "8.5.3",
     "@ionic/angular-toolkit": "^13.0.0",
     "angular-eslint": "22.6.0",
+    "appium": "^3.9.1",
+    "appium-uiautomator2-driver": "^5.0.7",
+    "cypress": "^15.21.2",
     "eslint": "^10.10.0",
     "jsdom": "^30.1.0",
+    "start-server-and-test": "^2.1.5",
     "typescript": "~6.0.0",
     "typescript-eslint": "^8.61.0",
-    "vitest": "~5.0.5"
+    "vitest": "~5.0.5",
+    "webdriverio": "^9.32.0"
   },
-  "description": "An Ionic project"
+  "description": "An Ionic project",
+  "allowScripts": {
+    "cypress@15.21.2": true,
+    "esbuild@0.28.2": true
+  }
 }

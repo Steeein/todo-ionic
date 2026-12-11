@@ -1,0 +1,53 @@
+.portada {
+  text-align: center;
+  margin-bottom: 1.25rem;
+
+  ion-icon {
+    font-size: 3.25rem;
+    color: var(--ion-color-primary);
+  }
+
+  h1 {
+    font-size: 1.4rem;
+    margin: 0.4rem 0 0.3rem;
+  }
+
+  p {
+    margin: 0 auto;
+    max-width: 30rem;
+    font-size: 0.85rem;
+    color: var(--ion-color-medium);
+  }
+}
+
+ion-segment {
+  margin-bottom: 1rem;
+}
+
+.nota {
+  display: block;
+  padding: 0.2rem 1rem 0.5rem;
+  font-size: 0.8rem;
+}
+
+.politica ion-item {
+  --min-height: 1.6rem;
+  font-size: 0.8rem;
+}
+
+.error {
+  margin: 0.8rem 0;
+  font-size: 0.88rem;
+}
+
+ion-button[type='submit'] {
+  margin-top: 1.1rem;
+}
+
+.pie {
+  display: block;
+  margin-top: 1.5rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  text-align: center;
+}

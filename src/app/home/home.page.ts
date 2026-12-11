@@ -4,6 +4,9 @@ import { addIcons } from 'ionicons';
 import {
   addCircleOutline,
   cameraOutline,
+  cloudDownloadOutline,
+  cloudOfflineOutline,
+  cloudUploadOutline,
   checkmarkOutline,
   closeOutline,
   createOutline,
@@ -11,6 +14,7 @@ import {
   listOutline,
   locationOutline,
   navigateCircleOutline,
+  syncOutline,
   trashOutline,
 } from 'ionicons/icons';
 import { Subscription } from 'rxjs';
@@ -18,6 +22,7 @@ import { Subscription } from 'rxjs';
 import { FotoTarea, ResultadoPeriferico, UbicacionTarea } from '../models/periferico.model';
 import { Tarea } from '../models/tarea.model';
 import { CamaraService, OrigenFoto } from '../services/camara.service';
+import { EstadoConexion, SincronizacionService } from '../services/sincronizacion.service';
 import { TareaService } from '../services/tarea.service';
 import { UbicacionService } from '../services/ubicacion.service';
 
@@ -40,12 +45,17 @@ export class HomePage implements OnInit, OnDestroy {
   buscandoUbicacion = false;
   /** Bandera para evitar dobles capturas mientras la cámara está abierta. */
   capturandoFoto = false;
+  /** Bandera para el botón de sincronizar e importar. */
+  trabajandoConRed = false;
+  /** Último estado de red conocido, para avisar antes de intentar la red. */
+  conexion: EstadoConexion = { enLinea: true, tipo: 'desconocido' };
 
   private suscripcion?: Subscription;
 
   private readonly tareaService = inject(TareaService);
   private readonly camara = inject(CamaraService);
   private readonly ubicacionService = inject(UbicacionService);
+  private readonly sincronizacion = inject(SincronizacionService);
   private readonly toastCtrl = inject(ToastController);
   private readonly alertCtrl = inject(AlertController);
   private readonly actionSheetCtrl = inject(ActionSheetController);
@@ -62,7 +72,11 @@ export class HomePage implements OnInit, OnDestroy {
       listOutline,
       locationOutline,
       navigateCircleOutline,
+      syncOutline,
       trashOutline,
+      cloudUploadOutline,
+      cloudDownloadOutline,
+      cloudOfflineOutline,
     });
   }
 
@@ -72,6 +86,8 @@ export class HomePage implements OnInit, OnDestroy {
       this.cdr.markForCheck();
     });
     await this.tareaService.inicializar();
+    this.conexion = await this.sincronizacion.estadoConexion();
+    this.cdr.markForCheck();
   }
 
   ngOnDestroy(): void {
@@ -88,6 +104,65 @@ export class HomePage implements OnInit, OnDestroy {
 
   get pendientes(): number {
     return this.tareas.filter((tarea) => !tarea.completada).length;
+  }
+
+  /** Tareas que todavía no llegaron al servicio remoto. */
+  get pendientesDeSincronizar(): number {
+    return this.sincronizacion.pendientes(this.tareas).length;
+  }
+
+  // --- Servicio web: sincronización e importación -------------------------
+
+  /**
+   * Envía al servicio remoto las tareas que todavía no llegaron.
+   * El botón queda bloqueado mientras dura la operación para que dos
+   * pulsaciones seguidas no manden la misma tarea dos veces.
+   */
+  async sincronizar(): Promise<void> {
+    if (this.trabajandoConRed) {
+      return;
+    }
+
+    this.trabajandoConRed = true;
+    this.cdr.markForCheck();
+    try {
+      const resultado = await this.tareaService.sincronizar();
+      this.conexion = await this.sincronizacion.estadoConexion();
+      await this.avisar(resultado.mensaje, resultado.ok ? 'success' : 'warning');
+    } finally {
+      this.trabajandoConRed = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  /** Trae tareas desde la API externa para completar la lista. */
+  async importar(): Promise<void> {
+    if (this.trabajandoConRed) {
+      return;
+    }
+
+    this.trabajandoConRed = true;
+    this.cdr.markForCheck();
+    try {
+      const resultado = await this.tareaService.importarDesdeApi();
+      this.conexion = await this.sincronizacion.estadoConexion();
+      await this.avisar(resultado.mensaje, resultado.ok ? 'success' : 'warning');
+    } finally {
+      this.trabajandoConRed = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  /** Texto e ícono del distintivo de estado de una tarea. */
+  insignia(tarea: Tarea): { texto: string; color: string } {
+    switch (tarea.estadoSync) {
+      case 'sincronizada':
+        return { texto: 'sincronizada', color: 'success' };
+      case 'importada':
+        return { texto: 'importada', color: 'tertiary' };
+      default:
+        return { texto: 'pendiente', color: 'warning' };
+    }
   }
 
   // --- Periférico: cámara -------------------------------------------------
