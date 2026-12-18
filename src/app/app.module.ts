@@ -3,6 +3,13 @@ import { APP_INITIALIZER, NgModule, inject } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { RouteReuseStrategy } from '@angular/router';
 
+// Ojo con el punto de entrada: `@ionic/angular` apunta al paquete
+// *standalone* y `@ionic/angular/lazy` al de módulos, y cada uno declara sus
+// propias clases de controlador. Mezclarlos no da error de compilación —los
+// nombres existen en ambos— pero en ejecución el proveedor registrado aquí es
+// de una clase y el `inject()` de la página pide la otra, con lo que Angular
+// lanza NG0201. Esta aplicación usa NgModules, así que **todo** el código
+// importa de `/lazy`.
 import { IonicModule, IonicRouteStrategy } from '@ionic/angular/lazy';
 
 import { AppComponent } from './app.component';

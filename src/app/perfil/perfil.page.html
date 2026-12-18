@@ -1,0 +1,319 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button aria-label="Abrir el menú de navegación"></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Mi perfil</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">Mi perfil</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <!-- Identidad -->
+  <ion-card>
+    <ion-card-header>
+      <div class="cabecera-perfil">
+        <ion-icon name="person-circle-outline" color="primary" aria-hidden="true"></ion-icon>
+        <div>
+          <ion-card-title data-test="nombre-perfil">{{ perfil.nombre || 'Sin nombre' }}</ion-card-title>
+          <ion-card-subtitle>{{ correo }}</ion-card-subtitle>
+        </div>
+      </div>
+    </ion-card-header>
+
+    <ion-card-content>
+      <ion-list lines="full">
+        <ion-item>
+          <ion-input
+            label="Nombre para mostrar"
+            labelPlacement="floating"
+            maxlength="60"
+            [(ngModel)]="perfil.nombre"
+            name="nombre"
+            data-test="campo-nombre"
+          ></ion-input>
+        </ion-item>
+
+        <ion-item>
+          <ion-textarea
+            label="Presentación"
+            labelPlacement="floating"
+            placeholder="Una línea sobre ti; aparece al compartir eventos."
+            [autoGrow]="true"
+            maxlength="160"
+            [(ngModel)]="perfil.presentacion"
+            name="presentacion"
+            data-test="campo-presentacion"
+          ></ion-textarea>
+        </ion-item>
+
+        <ion-item>
+          <ion-input
+            label="Zona horaria"
+            labelPlacement="floating"
+            placeholder="America/Santiago"
+            [(ngModel)]="perfil.zonaHoraria"
+            name="zonaHoraria"
+            data-test="campo-zona"
+          ></ion-input>
+        </ion-item>
+
+        <ion-item>
+          <ion-select
+            label="Recordatorio que propongo por omisión"
+            labelPlacement="floating"
+            [(ngModel)]="perfil.recordatorioFavorito"
+            name="recordatorioFavorito"
+            data-test="campo-recordatorio-favorito"
+          >
+            @for (opcion of anticipaciones; track opcion.minutos) {
+              <ion-select-option [value]="opcion.minutos">{{ opcion.texto }}</ion-select-option>
+            }
+          </ion-select>
+        </ion-item>
+      </ion-list>
+
+      <ion-button
+        expand="block"
+        class="ion-margin-top"
+        [disabled]="guardandoPerfil"
+        (click)="guardarPerfil()"
+        data-test="boton-guardar-perfil"
+      >
+        <ion-icon slot="start" name="save-outline" aria-hidden="true"></ion-icon>
+        Guardar perfil
+      </ion-button>
+
+      <p class="nota">
+        El correo identifica tu cuenta y no se puede cambiar. Tus datos se
+        guardan cifrados en este dispositivo.
+      </p>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Preferencias de notificación -->
+  @if (preferencias) {
+    <ion-card>
+      <ion-card-header>
+        <ion-card-subtitle>Avisos</ion-card-subtitle>
+        <ion-card-title>Preferencias de notificación</ion-card-title>
+      </ion-card-header>
+
+      <ion-card-content>
+        <p class="nota">
+          Estos ajustes se guardan al tocarlos. Los que afectan a los
+          recordatorios vuelven a programar toda tu agenda, no sólo los eventos
+          nuevos.
+        </p>
+
+        <ion-list lines="full">
+          <ion-item>
+            <ion-toggle
+              justify="space-between"
+              [checked]="preferencias.activas"
+              (ionChange)="cambiar('activas', $any($event).detail.checked, true)"
+              data-test="toggle-activas"
+            >
+              Recibir notificaciones
+            </ion-toggle>
+          </ion-item>
+
+          <ion-item [disabled]="!avisosActivos">
+            <ion-toggle
+              justify="space-between"
+              [checked]="preferencias.recordatorios"
+              (ionChange)="cambiar('recordatorios', $any($event).detail.checked, true)"
+              data-test="toggle-recordatorios"
+            >
+              Recordatorios antes de cada evento
+            </ion-toggle>
+          </ion-item>
+
+          <ion-item [disabled]="!avisosActivos">
+            <ion-toggle
+              justify="space-between"
+              [checked]="preferencias.cambiosDeEvento"
+              (ionChange)="cambiar('cambiosDeEvento', $any($event).detail.checked)"
+              data-test="toggle-cambios"
+            >
+              Avisarme si un evento cambia o se cancela
+            </ion-toggle>
+          </ion-item>
+
+          <ion-item [disabled]="!avisosActivos">
+            <ion-toggle
+              justify="space-between"
+              [checked]="preferencias.resumenDiario"
+              (ionChange)="cambiar('resumenDiario', $any($event).detail.checked)"
+              data-test="toggle-resumen"
+            >
+              Resumen diario de mis eventos
+            </ion-toggle>
+          </ion-item>
+
+          <ion-item [disabled]="!avisosActivos">
+            <ion-select
+              label="Anticipación por omisión"
+              labelPlacement="floating"
+              [multiple]="true"
+              [value]="preferencias.minutosPorOmision"
+              (ionChange)="cambiar('minutosPorOmision', $any($event).detail.value, true)"
+              data-test="campo-minutos"
+            >
+              @for (opcion of anticipaciones; track opcion.minutos) {
+                <ion-select-option [value]="opcion.minutos">{{ opcion.texto }}</ion-select-option>
+              }
+            </ion-select>
+          </ion-item>
+
+          <ion-item [disabled]="!avisosActivos">
+            <ion-icon slot="start" name="moon-outline" aria-hidden="true"></ion-icon>
+            <ion-input
+              label="No molestar desde"
+              labelPlacement="floating"
+              type="time"
+              [value]="preferencias.silencioDesde"
+              (ionChange)="cambiar('silencioDesde', $any($event).detail.value, true)"
+              data-test="campo-silencio-desde"
+            ></ion-input>
+          </ion-item>
+
+          <ion-item [disabled]="!avisosActivos">
+            <ion-icon slot="start" name="time-outline" aria-hidden="true"></ion-icon>
+            <ion-input
+              label="No molestar hasta"
+              labelPlacement="floating"
+              type="time"
+              [value]="preferencias.silencioHasta"
+              (ionChange)="cambiar('silencioHasta', $any($event).detail.value, true)"
+              data-test="campo-silencio-hasta"
+            ></ion-input>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+  }
+
+  <!-- Servicio push -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-subtitle>Firebase Cloud Messaging</ion-card-subtitle>
+      <ion-card-title>Notificaciones push</ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content>
+      @if (estadoPush) {
+        <dl class="datos">
+          <div>
+            <dt>Plugin disponible</dt>
+            <dd data-test="push-disponible">{{ estadoPush.disponible ? 'sí' : 'no (navegador)' }}</dd>
+          </div>
+          <div>
+            <dt>Registrado</dt>
+            <dd data-test="push-registrado">{{ estadoPush.registrado ? 'sí' : 'no' }}</dd>
+          </div>
+          <div>
+            <dt>Permiso</dt>
+            <dd data-test="push-permiso">{{ estadoPush.permiso }}</dd>
+          </div>
+          <div>
+            <dt>Token</dt>
+            <dd data-test="push-token">{{ tokenVisible }}</dd>
+          </div>
+        </dl>
+
+        @if (estadoPush.ultimoError) {
+          <p class="error" role="status">{{ estadoPush.ultimoError }}</p>
+        }
+      }
+
+      <div class="acciones-fila">
+        <ion-button
+          fill="solid"
+          size="small"
+          [disabled]="registrandoPush"
+          (click)="registrarPush()"
+          data-test="boton-registrar-push"
+        >
+          <ion-icon slot="start" name="notifications-outline" aria-hidden="true"></ion-icon>
+          Registrar este dispositivo
+        </ion-button>
+
+        <ion-button
+          fill="outline"
+          size="small"
+          (click)="probarAviso()"
+          data-test="boton-probar-aviso"
+        >
+          <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
+          Enviar aviso de prueba
+        </ion-button>
+      </div>
+
+      <p class="nota">
+        El token identifica a este teléfono, así que se muestra recortado y
+        nunca se escribe completo en el registro de la aplicación.
+      </p>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Bandeja -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-subtitle>Bandeja</ion-card-subtitle>
+      <ion-card-title>Avisos recibidos</ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content>
+      @if (avisos.length === 0) {
+        <div class="estado-vacio" data-test="sin-avisos">
+          <ion-icon name="notifications-off-outline" aria-hidden="true"></ion-icon>
+          <p>Todavía no llegó ningún aviso.</p>
+          <p class="pista">Usa «Enviar aviso de prueba» para comprobar que funcionan.</p>
+        </div>
+      } @else {
+        <ion-list lines="full" data-test="lista-avisos">
+          @for (aviso of avisos; track aviso.id) {
+            <ion-item [class.leido]="aviso.leido">
+              <ion-label class="ion-text-wrap">
+                <h3>{{ aviso.titulo }}</h3>
+                <p>{{ aviso.cuerpo }}</p>
+                <p class="meta">
+                  {{ horaLegible(aviso.fecha) }} · canal {{ textoCanal(aviso.canal) }}
+                </p>
+              </ion-label>
+              @if (!aviso.leido) {
+                <ion-button
+                  slot="end"
+                  fill="clear"
+                  (click)="marcarLeido(aviso)"
+                  [attr.aria-label]="'Marcar como leído: ' + aviso.titulo"
+                  data-test="boton-marcar-leido"
+                >
+                  <ion-icon slot="icon-only" name="checkmark-done-outline"></ion-icon>
+                </ion-button>
+              }
+            </ion-item>
+          }
+        </ion-list>
+
+        <ion-button
+          expand="block"
+          fill="outline"
+          color="medium"
+          class="ion-margin-top"
+          (click)="limpiarAvisos()"
+          data-test="boton-limpiar-avisos"
+        >
+          <ion-icon slot="start" name="trash-outline" aria-hidden="true"></ion-icon>
+          Vaciar la bandeja
+        </ion-button>
+      }
+    </ion-card-content>
+  </ion-card>
+</ion-content>

@@ -1,0 +1,141 @@
+/**
+ * Estilos de la agenda.
+ *
+ * Jerarquía de la tarjeta, de arriba abajo: cuándo (apoyo, pequeño), qué
+ * (título, grande y fuerte), detalle (cuerpo), estado (distintivos) y
+ * acciones. El orden está elegido a propósito: en una agenda, lo primero que
+ * se busca al recorrer la lista es *cuándo*, y el título se lee después para
+ * confirmar. Invertirlo obliga a leer dos veces cada tarjeta.
+ */
+
+/* Panel de cifras: cuatro columnas iguales. El balance sale de la igualdad de
+   anchos, no de ajustar cada una a su contenido. */
+.panel-resumen {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--espacio-2);
+  margin: var(--espacio-4);
+  padding: var(--espacio-4) var(--espacio-2);
+  background: var(--superficie);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-1);
+}
+
+.panel-resumen .dato {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-1);
+  text-align: center;
+}
+
+.panel-resumen .cifra {
+  font-size: var(--texto-xl);
+  font-weight: var(--peso-fuerte);
+  line-height: 1;
+  color: var(--ion-color-primary);
+}
+
+.panel-resumen .rotulo {
+  font-size: var(--texto-xs);
+  color: var(--ion-color-medium);
+}
+
+.barra-estado {
+  padding: 0 var(--espacio-4);
+}
+
+.titulo-lista {
+  margin: var(--espacio-5) var(--espacio-4) var(--espacio-2);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-medio);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ion-color-medium);
+}
+
+.tarjeta-evento {
+  /* La franja de color del borde izquierdo da el estado de un vistazo sin
+     ocupar espacio ni depender sólo del color: dentro hay además distintivos
+     con icono y texto. */
+  border-left: 4px solid var(--ion-color-primary);
+}
+
+.tarjeta-evento.cancelado {
+  border-left-color: var(--ion-color-danger);
+  /* Atenuado, no oculto: al usuario le sirve saber que el evento existía. */
+  opacity: 0.72;
+}
+
+.tarjeta-evento.cancelado ion-card-title {
+  text-decoration: line-through;
+}
+
+.tarjeta-evento ion-card-subtitle .falta {
+  color: var(--ion-color-secondary);
+  font-weight: var(--peso-fuerte);
+}
+
+.descripcion {
+  margin: 0 0 var(--espacio-2);
+  color: var(--ion-text-color);
+  /* Tres líneas como máximo: el detalle completo está en la edición. */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  margin: var(--espacio-1) 0;
+  font-size: var(--texto-sm);
+  color: var(--ion-color-medium);
+}
+
+.meta ion-icon {
+  flex-shrink: 0;
+  font-size: 1.1em;
+}
+
+.meta a {
+  color: var(--ion-color-primary);
+}
+
+.acciones-tarjeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-1);
+  margin-top: var(--espacio-3);
+  padding-top: var(--espacio-2);
+  border-top: 1px solid var(--borde-sutil);
+}
+
+/* El botón flotante mide 56 px; se reserva ese alto más el margen para que la
+   última tarjeta no quede debajo. */
+.colchon-fab {
+  height: 88px;
+}
+
+ion-badge.insignia-con-icono ion-icon {
+  font-size: 1em;
+  vertical-align: -0.1em;
+  margin-right: 2px;
+}
+
+/* En pantalla ancha la agenda pasa a dos columnas: aprovecha el espacio sin
+   estirar las tarjetas hasta hacerlas incómodas de leer. */
+@media (min-width: 900px) {
+  ion-list[data-test='lista-eventos'] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .panel-resumen {
+    max-width: 720px;
+  }
+}

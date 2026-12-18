@@ -11,6 +11,9 @@ const API = 'https://jsonplaceholder.typicode.com';
 describe('Sincronización e importación', () => {
   beforeEach(() => {
     cy.crearCuenta();
+    // Tras entrar se aterriza en la agenda; la sincronización de tareas vive
+    // en la pantalla de tareas.
+    cy.irATareas();
   });
 
   it('importa tareas desde la API externa y las marca como importadas', () => {

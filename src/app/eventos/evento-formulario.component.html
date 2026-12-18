@@ -1,0 +1,376 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-button (click)="cancelar()" aria-label="Cerrar sin guardar" data-test="cerrar-formulario">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>{{ editando ? 'Editar evento' : 'Nuevo evento' }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button
+        [disabled]="!valido"
+        (click)="guardar()"
+        data-test="guardar-evento"
+        aria-label="Guardar el evento"
+      >
+        <ion-icon slot="start" name="save-outline"></ion-icon>
+        Guardar
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding-bottom">
+  <form (ngSubmit)="guardar()" novalidate>
+    <!-- Qué -->
+    <section aria-labelledby="titulo-seccion-que">
+      <h2 id="titulo-seccion-que" class="titulo-seccion">Qué</h2>
+
+      <ion-list lines="full">
+        <ion-item>
+          <ion-input
+            label="Título del evento"
+            labelPlacement="floating"
+            placeholder="Ej: Defensa del examen transversal"
+            maxlength="80"
+            required
+            [(ngModel)]="titulo"
+            name="titulo"
+            data-test="campo-titulo"
+          ></ion-input>
+        </ion-item>
+
+        <ion-item>
+          <ion-textarea
+            label="Descripción"
+            labelPlacement="floating"
+            placeholder="Detalles, enlace de la reunión, material necesario…"
+            [autoGrow]="true"
+            maxlength="400"
+            [(ngModel)]="descripcion"
+            name="descripcion"
+            data-test="campo-descripcion"
+          ></ion-textarea>
+        </ion-item>
+      </ion-list>
+    </section>
+
+    <!-- Cuándo -->
+    <section aria-labelledby="titulo-seccion-cuando">
+      <h2 id="titulo-seccion-cuando" class="titulo-seccion">Cuándo</h2>
+
+      <ion-list lines="full">
+        <ion-item>
+          <ion-toggle
+            [(ngModel)]="todoElDia"
+            name="todoElDia"
+            justify="space-between"
+            data-test="toggle-todo-el-dia"
+          >
+            Dura todo el día
+          </ion-toggle>
+        </ion-item>
+
+        <ion-item>
+          <ion-label position="stacked" id="etiqueta-inicio">Comienza</ion-label>
+          <ion-datetime-button datetime="fecha-inicio"></ion-datetime-button>
+        </ion-item>
+
+        @if (!todoElDia) {
+          <ion-item>
+            <ion-label position="stacked" id="etiqueta-fin">Termina</ion-label>
+            <ion-datetime-button datetime="fecha-fin"></ion-datetime-button>
+          </ion-item>
+
+          <ion-item lines="none">
+            <ion-label>
+              <p class="apoyo">Duración: {{ duracion }}</p>
+            </ion-label>
+          </ion-item>
+        }
+      </ion-list>
+
+      <ion-modal [keepContentsMounted]="true">
+        <ng-template>
+          <ion-datetime
+            id="fecha-inicio"
+            presentation="date-time"
+            locale="es-CL"
+            [showDefaultButtons]="true"
+            doneText="Listo"
+            cancelText="Cancelar"
+            aria-labelledby="etiqueta-inicio"
+            [(ngModel)]="inicio"
+            name="inicio"
+            data-test="campo-inicio"
+          ></ion-datetime>
+        </ng-template>
+      </ion-modal>
+
+      <ion-modal [keepContentsMounted]="true">
+        <ng-template>
+          <ion-datetime
+            id="fecha-fin"
+            presentation="date-time"
+            locale="es-CL"
+            [showDefaultButtons]="true"
+            doneText="Listo"
+            cancelText="Cancelar"
+            aria-labelledby="etiqueta-fin"
+            [(ngModel)]="fin"
+            name="fin"
+            data-test="campo-fin"
+          ></ion-datetime>
+        </ng-template>
+      </ion-modal>
+    </section>
+
+    <!-- Dónde -->
+    <section aria-labelledby="titulo-seccion-donde">
+      <h2 id="titulo-seccion-donde" class="titulo-seccion">Dónde</h2>
+
+      <ion-list lines="full">
+        <ion-item>
+          <ion-input
+            label="Buscar un lugar"
+            labelPlacement="floating"
+            placeholder="Ej: Instituto Profesional San Sebastián"
+            [(ngModel)]="consultaLugar"
+            name="consultaLugar"
+            (keyup.enter)="buscarLugar()"
+            data-test="campo-lugar"
+          ></ion-input>
+          <ion-button
+            slot="end"
+            fill="clear"
+            [disabled]="buscandoLugar"
+            (click)="buscarLugar()"
+            aria-label="Buscar el lugar escrito"
+            data-test="boton-buscar-lugar"
+          >
+            @if (buscandoLugar) {
+              <ion-spinner slot="icon-only" name="dots"></ion-spinner>
+            } @else {
+              <ion-icon slot="icon-only" name="search-outline"></ion-icon>
+            }
+          </ion-button>
+        </ion-item>
+      </ion-list>
+
+      @if (sugerencias.length) {
+        <ion-list lines="full" data-test="sugerencias-lugar">
+          <ion-list-header>
+            <ion-label>Resultados</ion-label>
+          </ion-list-header>
+          @for (sugerido of sugerencias; track sugerido.direccion) {
+            <ion-item button detail="false" (click)="elegirLugar(sugerido)">
+              <ion-icon slot="start" name="location-outline" aria-hidden="true"></ion-icon>
+              <ion-label class="ion-text-wrap">
+                <h3>{{ sugerido.nombre }}</h3>
+                <p>{{ sugerido.direccion }}</p>
+              </ion-label>
+            </ion-item>
+          }
+        </ion-list>
+      }
+
+      <div class="acciones-fila">
+        <ion-button
+          fill="outline"
+          size="small"
+          [disabled]="buscandoUbicacion"
+          (click)="usarMiUbicacion()"
+          data-test="boton-mi-ubicacion"
+        >
+          @if (buscandoUbicacion) {
+            <ion-spinner slot="start" name="dots"></ion-spinner>
+          } @else {
+            <ion-icon slot="start" name="location-outline" aria-hidden="true"></ion-icon>
+          }
+          Usar mi ubicación
+        </ion-button>
+
+        <ion-button
+          fill="outline"
+          size="small"
+          [disabled]="capturandoFoto"
+          (click)="capturarFoto('camara')"
+          data-test="boton-foto-camara"
+        >
+          <ion-icon slot="start" name="camera-outline" aria-hidden="true"></ion-icon>
+          Tomar foto
+        </ion-button>
+
+        <ion-button
+          fill="outline"
+          size="small"
+          [disabled]="capturandoFoto"
+          (click)="capturarFoto('galeria')"
+          data-test="boton-foto-galeria"
+        >
+          <ion-icon slot="start" name="images-outline" aria-hidden="true"></ion-icon>
+          Galería
+        </ion-button>
+      </div>
+
+      @if (lugar) {
+        <ion-item lines="none" data-test="lugar-elegido">
+          <ion-icon slot="start" name="location-outline" color="secondary" aria-hidden="true"></ion-icon>
+          <ion-label class="ion-text-wrap">
+            <h3>{{ lugar.nombre }}</h3>
+            @if (lugar.direccion) {
+              <p>{{ lugar.direccion }}</p>
+            }
+          </ion-label>
+          <ion-button
+            slot="end"
+            fill="clear"
+            color="danger"
+            (click)="quitarLugar()"
+            [attr.aria-label]="'Quitar el lugar ' + lugar.nombre"
+          >
+            <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+          </ion-button>
+        </ion-item>
+      }
+
+      @if (foto) {
+        <div class="vista-previa" data-test="vista-previa-foto">
+          <img [src]="foto.src" alt="Imagen adjunta al evento" />
+          <ion-button fill="clear" color="danger" size="small" (click)="quitarFoto()">
+            <ion-icon slot="start" name="trash-outline" aria-hidden="true"></ion-icon>
+            Quitar imagen
+          </ion-button>
+        </div>
+      }
+    </section>
+
+    <!-- Avisos -->
+    <section aria-labelledby="titulo-seccion-avisos">
+      <h2 id="titulo-seccion-avisos" class="titulo-seccion">Avisos</h2>
+
+      <ion-list lines="full">
+        <ion-item>
+          <ion-select
+            label="Recordarme"
+            labelPlacement="floating"
+            [multiple]="true"
+            placeholder="Sin recordatorios"
+            cancelText="Cancelar"
+            okText="Listo"
+            [(ngModel)]="minutosRecordatorio"
+            name="minutosRecordatorio"
+            data-test="campo-recordatorios"
+          >
+            @for (opcion of anticipaciones; track opcion.minutos) {
+              <ion-select-option [value]="opcion.minutos">{{ opcion.texto }}</ion-select-option>
+            }
+          </ion-select>
+        </ion-item>
+      </ion-list>
+    </section>
+
+    <!-- Etiquetas -->
+    <section aria-labelledby="titulo-seccion-etiquetas">
+      <h2 id="titulo-seccion-etiquetas" class="titulo-seccion">Etiquetas e invitados</h2>
+
+      <ion-list lines="full">
+        <ion-item>
+          <ion-input
+            label="Nueva etiqueta"
+            labelPlacement="floating"
+            placeholder="Ej: universidad"
+            maxlength="24"
+            [(ngModel)]="nuevaEtiqueta"
+            name="nuevaEtiqueta"
+            (keyup.enter)="agregarEtiqueta()"
+            data-test="campo-etiqueta"
+          ></ion-input>
+          <ion-button
+            slot="end"
+            fill="clear"
+            (click)="agregarEtiqueta()"
+            aria-label="Agregar la etiqueta escrita"
+          >
+            <ion-icon slot="icon-only" name="add-outline"></ion-icon>
+          </ion-button>
+        </ion-item>
+
+        <ion-item>
+          <ion-input
+            label="Invitar por correo"
+            labelPlacement="floating"
+            type="email"
+            inputmode="email"
+            placeholder="persona@correo.cl"
+            [(ngModel)]="nuevoAsistente"
+            name="nuevoAsistente"
+            (keyup.enter)="agregarAsistente()"
+            data-test="campo-asistente"
+          ></ion-input>
+          <ion-button
+            slot="end"
+            fill="clear"
+            (click)="agregarAsistente()"
+            aria-label="Agregar la persona invitada"
+          >
+            <ion-icon slot="icon-only" name="add-outline"></ion-icon>
+          </ion-button>
+        </ion-item>
+      </ion-list>
+
+      @if (etiquetas.length) {
+        <div class="fila-insignias ion-padding-horizontal" data-test="lista-etiquetas">
+          @for (etiqueta of etiquetas; track etiqueta) {
+            <ion-chip color="tertiary">
+              <ion-label>{{ etiqueta }}</ion-label>
+              <ion-icon
+                name="close-outline"
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="'Quitar la etiqueta ' + etiqueta"
+                (click)="quitarEtiqueta(etiqueta)"
+                (keyup.enter)="quitarEtiqueta(etiqueta)"
+              ></ion-icon>
+            </ion-chip>
+          }
+        </div>
+      }
+
+      @if (asistentes.length) {
+        <div class="fila-insignias ion-padding-horizontal" data-test="lista-asistentes">
+          @for (correo of asistentes; track correo) {
+            <ion-chip color="secondary">
+              <ion-label>{{ correo }}</ion-label>
+              <ion-icon
+                name="close-outline"
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="'Quitar a ' + correo"
+                (click)="quitarAsistente(correo)"
+                (keyup.enter)="quitarAsistente(correo)"
+              ></ion-icon>
+            </ion-chip>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- El motivo del bloqueo se anuncia además por región viva (WCAG 3.3.1). -->
+    <p class="mensaje-validacion" role="alert" aria-live="assertive" data-test="mensaje-validacion">
+      {{ problema }}
+    </p>
+
+    <div class="ion-padding">
+      <ion-button
+        expand="block"
+        type="submit"
+        [disabled]="!valido"
+        data-test="guardar-evento-pie"
+      >
+        <ion-icon slot="start" name="save-outline" aria-hidden="true"></ion-icon>
+        {{ editando ? 'Guardar cambios' : 'Crear evento' }}
+      </ion-button>
+    </div>
+  </form>
+</ion-content>

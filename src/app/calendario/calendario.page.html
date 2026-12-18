@@ -1,0 +1,162 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button aria-label="Abrir el menú de navegación"></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Calendarios</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">Calendarios</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  @if (trabajando) {
+    <ion-progress-bar type="indeterminate" data-test="progreso-calendario"></ion-progress-bar>
+  }
+
+  <ion-card>
+    <ion-card-header>
+      <ion-card-subtitle>Estado</ion-card-subtitle>
+      <ion-card-title>Tu agenda y el mundo</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <p>
+        Desde aquí traes eventos de tus calendarios y envías los que creaste en
+        la aplicación. Todo lo que importas queda guardado y cifrado en este
+        dispositivo.
+      </p>
+      <div class="fila-insignias">
+        <ion-badge color="warning" data-test="insignia-pendientes">
+          {{ pendientes }} evento(s) por enviar
+        </ion-badge>
+      </div>
+      <!-- El resultado de la última operación se anuncia a los lectores de
+           pantalla, no sólo como aviso emergente (WCAG 4.1.3). -->
+      <p class="ultimo-mensaje" role="status" aria-live="polite" data-test="ultimo-mensaje">
+        {{ ultimoMensaje }}
+      </p>
+    </ion-card-content>
+  </ion-card>
+
+  <h2 class="titulo-seccion" id="titulo-proveedores">Proveedores</h2>
+
+  <div aria-labelledby="titulo-proveedores">
+    @for (proveedor of proveedores; track proveedor.proveedor) {
+      <ion-card class="tarjeta-proveedor" data-test="tarjeta-proveedor">
+        <ion-card-header>
+          <div class="cabecera-proveedor">
+            <ion-icon
+              [name]="datosDe(proveedor.proveedor).icono"
+              [color]="datosDe(proveedor.proveedor).color"
+              aria-hidden="true"
+            ></ion-icon>
+            <div>
+              <ion-card-title>{{ proveedor.nombre }}</ion-card-title>
+              <ion-card-subtitle>
+                {{ proveedor.conectado ? 'Disponible' : 'Sin conectar' }}
+              </ion-card-subtitle>
+            </div>
+          </div>
+        </ion-card-header>
+
+        <ion-card-content>
+          <p class="explicacion">{{ datosDe(proveedor.proveedor).explicacion }}</p>
+
+          <dl class="datos-proveedor">
+            @if (proveedor.cuenta) {
+              <div>
+                <dt>Cuenta</dt>
+                <dd data-test="cuenta-proveedor">{{ proveedor.cuenta }}</dd>
+              </div>
+            }
+            <div>
+              <dt>Última sincronización</dt>
+              <dd>{{ fechaLegible(proveedor.ultimaSincronizacion) }}</dd>
+            </div>
+          </dl>
+
+          <div class="acciones-proveedor">
+            @if (proveedor.proveedor !== 'ics') {
+              @if (proveedor.conectado) {
+                <ion-button
+                  fill="outline"
+                  size="small"
+                  color="medium"
+                  (click)="desconectar(proveedor.proveedor)"
+                  [attr.aria-label]="'Desconectar ' + proveedor.nombre"
+                  data-test="boton-desconectar"
+                >
+                  <ion-icon slot="start" name="unlink-outline" aria-hidden="true"></ion-icon>
+                  Desconectar
+                </ion-button>
+              } @else {
+                <ion-button
+                  fill="solid"
+                  size="small"
+                  (click)="conectar(proveedor.proveedor)"
+                  [attr.aria-label]="'Conectar ' + proveedor.nombre"
+                  data-test="boton-conectar"
+                >
+                  <ion-icon slot="start" name="link-outline" aria-hidden="true"></ion-icon>
+                  Conectar
+                </ion-button>
+              }
+            }
+
+            <ion-button
+              fill="outline"
+              size="small"
+              [disabled]="trabajando || !proveedor.conectado"
+              (click)="importar(proveedor.proveedor)"
+              [attr.aria-label]="'Importar eventos desde ' + proveedor.nombre"
+              data-test="boton-importar"
+            >
+              <ion-icon slot="start" name="cloud-download-outline" aria-hidden="true"></ion-icon>
+              Importar
+            </ion-button>
+
+            <ion-button
+              fill="outline"
+              size="small"
+              [disabled]="trabajando || !proveedor.conectado"
+              (click)="exportar(proveedor.proveedor)"
+              [attr.aria-label]="'Exportar eventos hacia ' + proveedor.nombre"
+              data-test="boton-exportar"
+            >
+              <ion-icon
+                slot="start"
+                [name]="proveedor.proveedor === 'ics' ? 'download-outline' : 'cloud-upload-outline'"
+                aria-hidden="true"
+              ></ion-icon>
+              {{ proveedor.proveedor === 'ics' ? 'Descargar .ics' : 'Exportar' }}
+            </ion-button>
+          </div>
+        </ion-card-content>
+      </ion-card>
+    }
+  </div>
+
+  <ion-card class="tarjeta-nota">
+    <ion-card-header>
+      <ion-card-subtitle>Cómo se guarda</ion-card-subtitle>
+      <ion-card-title>Tus tokens no salen del teléfono</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <p>
+        El token de acceso se guarda cifrado con AES-GCM, con una clave
+        derivada de tu contraseña, en la misma bodega que tus eventos. Viaja
+        siempre en la cabecera <code>Authorization</code> y nunca en la
+        dirección de la petición, porque las direcciones quedan registradas en
+        los servidores por los que pasan.
+      </p>
+      <p>
+        Los tokens duran una hora. Cuando vence, la aplicación te pide
+        reconectar en lugar de fallar con un error técnico.
+      </p>
+    </ion-card-content>
+  </ion-card>
+</ion-content>

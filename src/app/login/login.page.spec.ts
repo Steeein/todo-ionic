@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, RouterModule, convertToParamMap } from '@angular/router';
-import { ToastController } from '@ionic/angular';
+import { ToastController } from '@ionic/angular/lazy';
 import { vi } from 'vitest';
 
 import { LoginPage } from './login.page';
@@ -214,7 +214,7 @@ describe('LoginPage', () => {
 
     await component.enviar();
 
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/home', { replaceUrl: true });
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/eventos', { replaceUrl: true });
   });
 
   it('reconstruye el formulario al cambiar de modo', async () => {

@@ -1,0 +1,95 @@
+/**
+ * Estilos de la pantalla de accesibilidad.
+ *
+ * Esta pantalla tiene una exigencia que las demás no: todo lo que hay aquí
+ * tiene que seguir siendo legible con el texto al 200 % y en alto contraste,
+ * porque es justo donde va a estar quien necesita esos ajustes. Por eso no hay
+ * anchos fijos, ni alturas fijas, ni texto sobre imagen.
+ */
+
+.nota {
+  margin: 0 0 var(--espacio-3);
+  font-size: var(--texto-sm);
+  color: var(--ion-color-medium);
+}
+
+.acciones-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  margin-top: var(--espacio-3);
+}
+
+/* Las dos "A" del control de tamaño muestran el efecto de lo que se ajusta. */
+.letra-grande {
+  font-size: var(--texto-xl);
+  font-weight: var(--peso-fuerte);
+}
+
+/* Marcador del resultado: una cifra grande y sola. Es el dato que el usuario
+   busca; todo lo demás es el detalle de por qué. */
+.resultado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-4);
+  margin: var(--espacio-4) 0;
+  padding: var(--espacio-4);
+  background: var(--superficie-tenue);
+  border-radius: var(--radio-md);
+}
+
+.marcador {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.marcador .cifra {
+  font-size: var(--texto-2xl);
+  font-weight: var(--peso-fuerte);
+  line-height: 1;
+  color: var(--ion-color-primary);
+}
+
+.marcador .rotulo {
+  font-size: var(--texto-xs);
+  color: var(--ion-color-medium);
+}
+
+.criterio {
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-medio);
+  color: var(--ion-color-medium);
+}
+
+/* Muestra de color: cuadrado con las dos letras pintadas con los colores
+   reales del par, para que el número de contraste se pueda contrastar —valga
+   la redundancia— con lo que el ojo ve. */
+.muestra {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-inline-end: var(--espacio-3);
+  border-radius: var(--radio-sm);
+  border: 1px solid var(--borde-sutil);
+  font-weight: var(--peso-fuerte);
+}
+
+.tarjeta-nota {
+  background: var(--superficie-tenue);
+  box-shadow: none;
+  border: 1px solid var(--borde-sutil);
+}
+
+.tarjeta-nota ul {
+  margin: 0 0 var(--espacio-3);
+  padding-inline-start: var(--espacio-5);
+  font-size: var(--texto-sm);
+}
+
+.tarjeta-nota li {
+  margin-bottom: var(--espacio-1);
+}

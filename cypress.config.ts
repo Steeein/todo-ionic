@@ -27,6 +27,10 @@ export default defineConfig({
     // La derivación PBKDF2 con 210.000 iteraciones tarda a propósito: hay que
     // dar aire a los comandos que esperan por ella.
     defaultCommandTimeout: 15_000,
+    // Antes de pulsar, Cypress desplaza el elemento al borde superior del
+    // contenedor, que es justo donde lo tapa la barra de título fija de Ionic.
+    // Centrarlo lo deja siempre despejado.
+    scrollBehavior: 'center',
     retries: { runMode: 1, openMode: 0 },
   },
 });

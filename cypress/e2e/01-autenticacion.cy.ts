@@ -24,7 +24,7 @@ describe('Autenticación y control de acceso', () => {
   it('crea la cuenta, entra y muestra al usuario en el menú', () => {
     cy.crearCuenta();
 
-    cy.get('ion-menu-button').click();
+    cy.abrirMenu();
     cy.get('[data-test="usuario-activo"]').should('contain.text', CUENTA.nombre);
     cy.get('[data-test="usuario-activo"]').should('contain.text', CUENTA.correo);
   });

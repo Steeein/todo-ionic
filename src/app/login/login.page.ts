@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ToastController } from '@ionic/angular';
+import { ToastController } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
 import {
   eyeOffOutline,
@@ -34,7 +34,10 @@ export class LoginPage implements OnInit {
   mensajeError: string | null = null;
   hayCuentas = false;
 
-  private redirigirA = '/home';
+  // Pantalla a la que se llega tras entrar. Es la agenda, que es la razón
+  // de ser de la aplicación; la lista de tareas quedó como pantalla
+  // secundaria accesible desde el menú.
+  private redirigirA = '/eventos';
 
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
@@ -67,7 +70,7 @@ export class LoginPage implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    this.redirigirA = this.ruta.snapshot.queryParamMap.get('redirigirA') ?? '/home';
+    this.redirigirA = this.ruta.snapshot.queryParamMap.get('redirigirA') ?? '/eventos';
     this.hayCuentas = (await this.auth.contarUsuarios()) > 0;
 
     // En un dispositivo sin cuentas la pantalla útil es la de registro.

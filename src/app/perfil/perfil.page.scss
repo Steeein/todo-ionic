@@ -1,0 +1,73 @@
+/**
+ * Estilos del perfil.
+ *
+ * Cuatro tarjetas en una sola columna: identidad, preferencias, push y
+ * bandeja. El orden sigue lo que el usuario hace con más frecuencia, no la
+ * complejidad técnica de cada bloque; el registro en el servicio push, que es
+ * lo más técnico, va en tercer lugar porque se toca una vez y nunca más.
+ */
+
+.cabecera-perfil {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+}
+
+.cabecera-perfil ion-icon {
+  font-size: 3rem;
+  flex-shrink: 0;
+}
+
+.nota {
+  margin: var(--espacio-3) 0 0;
+  font-size: var(--texto-sm);
+  color: var(--ion-color-medium);
+}
+
+.error {
+  margin: var(--espacio-2) 0 0;
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-medio);
+  color: var(--ion-color-danger);
+}
+
+.datos {
+  margin: 0 0 var(--espacio-3);
+  display: grid;
+  gap: var(--espacio-1);
+}
+
+.datos div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+  font-size: var(--texto-sm);
+}
+
+.datos dt {
+  color: var(--ion-color-medium);
+}
+
+.datos dd {
+  margin: 0;
+  font-weight: var(--peso-medio);
+  text-align: right;
+  word-break: break-all;
+}
+
+.acciones-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+}
+
+/* Un aviso leído se atenúa, pero nunca por debajo del contraste mínimo: 0,7
+   sobre el fondo claro sigue dejando el texto por encima de 4,5:1. */
+ion-item.leido {
+  opacity: 0.7;
+}
+
+.meta {
+  font-size: var(--texto-xs);
+  color: var(--ion-color-medium);
+}

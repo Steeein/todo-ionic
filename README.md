@@ -1,7 +1,14 @@
-# Mis Tareas — Aplicación móvil con Ionic
+# Mis Eventos — Aplicación móvil con Ionic
 
 ### Informe de la Evaluación Sumativa · Unidad 2
 
+> **Examen transversal** — agenda de eventos, notificaciones, calendarios
+> externos y accesibilidad: el anexo técnico está en
+> **[docs/examen.md](docs/examen.md)**. Allí están los conceptos del framework,
+> los patrones aplicados, la comparación con React Native, Flutter y nativo, el
+> sistema visual con su contraste medido, la integración con Google Calendar y
+> Outlook, y la auditoría de accesibilidad automatizada.
+>
 > **Unidad 3** — emuladores, depuración y pruebas automatizadas: el anexo
 > técnico está en **[docs/unidad-3.md](docs/unidad-3.md)**. Allí están la matriz
 > de emuladores, las técnicas de depuración y las fallas reales que sacaron a
@@ -13,9 +20,9 @@
 | **Institución** | Instituto Profesional San Sebastián |
 | **Profesor** | Boris Marcelo Belmar Muñoz |
 | **Integrantes** | Diego Abaroa · Claudio Ramos |
-| **Proyecto** | `todo-ionic` — continuación del proyecto de la Unidad 1 |
+| **Proyecto** | `todo-ionic` — Unidades 1, 2, 3 y examen transversal |
 | **Repositorio** | https://github.com/Steeein/todo-ionic |
-| **Entrega** | Noviembre de 2026 |
+| **Entrega** | Diciembre de 2026 |
 
 ---
 
@@ -453,7 +460,12 @@ npm run lint
 | `@capacitor/preferences` | 8.0 | Almacenamiento local |
 | `@capacitor/filesystem` | 8.1 | Archivos de las fotografías |
 | `@ionic/pwa-elements` | 3.4 | Cámara y selector de archivos en navegador |
-| Vitest | 5.0 | Pruebas automatizadas |
+| `@capacitor/push-notifications` | 8.1 | Notificaciones push (FCM) |
+| `@capacitor/local-notifications` | 8.3 | Recordatorios programados |
+| `@capacitor/share` | 8.0 | Hoja nativa de compartición |
+| Vitest | 5.0 | Pruebas unitarias (826) |
+| Cypress | 15.21 | Pruebas de extremo a extremo (75) |
+| Appium · WebdriverIO | 3.9 · 9.32 | Pruebas sobre emulador |
 | TypeScript | 6.0 | Lenguaje |
 | Node.js | 24.20 | Entorno de ejecución |
 
@@ -477,3 +489,26 @@ tras cerrar la aplicación quedaron documentados en la sección 2.
 **Trabajo futuro** (fuera del alcance evaluado en esta entrega, según lo indicado por el profesor):
 sincronización de las tareas con un servicio web externo, autenticación de usuarios y obtención de
 la dirección a partir de las coordenadas mediante un servicio de geocodificación.
+
+---
+
+## 11. Examen transversal
+
+El examen de cierre convirtió la aplicación en una **agenda de eventos**. La
+lista de tareas sigue donde estaba, en `/home`; la pantalla inicial pasa a ser
+la agenda.
+
+| Qué se agregó | Dónde |
+|---|---|
+| Agenda de eventos con fotografía, lugar, asistentes y etiquetas | `src/app/eventos/` |
+| Notificaciones push y recordatorios por proximidad | `src/app/services/notificaciones.service.ts` |
+| Google Calendar, Outlook Calendar y archivos `.ics` | `src/app/services/calendario.service.ts`, `src/app/core/ics.ts` |
+| Perfil con preferencias de notificación y franja de silencio | `src/app/perfil/` |
+| Ajustes de accesibilidad y auditoría WCAG automatizada | `src/app/accesibilidad/`, `src/app/services/auditoria-accesibilidad.service.ts` |
+| Geocodificación y recomendaciones de eventos parecidos | `src/app/services/lugar.service.ts` |
+| Compartición social con respaldo en cuatro niveles | `src/app/services/compartir.service.ts` |
+| Sincronización entre sesiones del mismo usuario | `src/app/services/tiempo-real.service.ts` |
+| Sistema visual con contraste verificado por pruebas | `src/theme/variables.scss` |
+
+El detalle completo, indicador por indicador, está en
+**[docs/examen.md](docs/examen.md)**.

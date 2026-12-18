@@ -1,0 +1,253 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button aria-label="Abrir el menú de navegación"></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Mis Eventos</ion-title>
+    <ion-buttons slot="end">
+      <ion-button
+        routerLink="/calendario"
+        aria-label="Ir a calendarios externos"
+        data-test="ir-calendario"
+      >
+        <ion-icon slot="icon-only" name="calendar-number-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <ion-toolbar color="primary">
+    <ion-searchbar
+      placeholder="Buscar por título, etiqueta o lugar"
+      [(ngModel)]="busqueda"
+      [debounce]="250"
+      showCancelButton="focus"
+      cancelButtonText="Limpiar"
+      data-test="buscador"
+    ></ion-searchbar>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-segment
+      [value]="filtro"
+      (ionChange)="cambiarFiltro($any($event).detail.value)"
+      data-test="filtro-eventos"
+    >
+      <ion-segment-button value="proximos" data-test="filtro-proximos">
+        <ion-label>Próximos</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="hoy" data-test="filtro-hoy">
+        <ion-label>Hoy</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="pasados" data-test="filtro-pasados">
+        <ion-label>Pasados</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="todos" data-test="filtro-todos">
+        <ion-label>Todos</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="refrescar($any($event))">
+    <ion-refresher-content
+      pullingText="Tira para actualizar"
+      refreshingText="Actualizando recordatorios…"
+    ></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- Resumen: la información de estado va arriba, antes de la lista, porque
+       es lo que decide si el usuario tiene que hacer algo. -->
+  <section class="panel-resumen" aria-label="Resumen de la agenda" data-test="panel-resumen">
+    <div class="dato">
+      <span class="cifra" data-test="cifra-proximos">{{ resumen.proximos }}</span>
+      <span class="rotulo">próximos</span>
+    </div>
+    <div class="dato">
+      <span class="cifra" data-test="cifra-hoy">{{ resumen.hoy }}</span>
+      <span class="rotulo">hoy</span>
+    </div>
+    <div class="dato">
+      <span class="cifra" data-test="cifra-recordatorios">{{ resumen.conRecordatorio }}</span>
+      <span class="rotulo">con aviso</span>
+    </div>
+    <div class="dato">
+      <span class="cifra" data-test="cifra-pendientes">{{ resumen.pendientesDeSincronizar }}</span>
+      <span class="rotulo">por enviar</span>
+    </div>
+  </section>
+
+  <div class="fila-insignias barra-estado">
+    <ion-chip
+      [color]="conexion.enLinea ? 'success' : 'danger'"
+      [attr.aria-label]="conexion.enLinea ? 'Con conexión por ' + conexion.tipo : 'Sin conexión a internet'"
+      data-test="chip-conexion"
+    >
+      <ion-icon
+        [name]="conexion.enLinea ? 'cloud-upload-outline' : 'cloud-offline-outline'"
+        aria-hidden="true"
+      ></ion-icon>
+      <ion-label>{{ conexion.enLinea ? conexion.tipo : 'sin conexión' }}</ion-label>
+    </ion-chip>
+
+    @if (avisosSinLeer > 0) {
+      <ion-chip color="warning" data-test="chip-avisos">
+        <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
+        <ion-label>{{ avisosSinLeer }} aviso(s) sin leer</ion-label>
+      </ion-chip>
+    }
+  </div>
+
+  <h2 class="titulo-lista" id="titulo-lista-eventos">
+    {{ visibles.length }} evento(s) en «{{ filtro }}»
+  </h2>
+
+  @if (visibles.length === 0) {
+    <div class="estado-vacio" data-test="estado-vacio">
+      <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+      <p>No hay eventos que mostrar aquí.</p>
+      <p class="pista">
+        Usa el botón «Nuevo evento» o importa tu calendario desde la pantalla de Calendarios.
+      </p>
+    </div>
+  } @else {
+    <ion-list lines="none" aria-labelledby="titulo-lista-eventos" data-test="lista-eventos">
+      @for (evento of visibles; track evento.id) {
+        <ion-card
+          class="tarjeta-evento"
+          [class.cancelado]="evento.estado === 'cancelado'"
+          data-test="tarjeta-evento"
+        >
+          <!-- Un solo resumen hablado por tarjeta: sin esto, un lector de
+               pantalla recita cada distintivo por separado. -->
+          <span class="solo-lectores">{{ resumenAccesible(evento) }}</span>
+
+          <ion-card-header>
+            <ion-card-subtitle aria-hidden="true">
+              {{ cuando(evento) }}
+              @if (cuantoFalta(evento)) {
+                <span class="falta">· {{ cuantoFalta(evento) }}</span>
+              }
+            </ion-card-subtitle>
+            <ion-card-title data-test="titulo-evento">{{ evento.titulo }}</ion-card-title>
+          </ion-card-header>
+
+          <ion-card-content>
+            @if (evento.descripcion) {
+              <p class="descripcion">{{ evento.descripcion }}</p>
+            }
+
+            @if (evento.lugar) {
+              <p class="meta">
+                <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                @if (enlaceMapa(evento); as mapa) {
+                  <a
+                    [href]="mapa"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    [attr.aria-label]="'Ver ' + evento.lugar.nombre + ' en el mapa'"
+                  >
+                    {{ evento.lugar.nombre || evento.lugar.direccion }}
+                  </a>
+                } @else {
+                  <span>{{ evento.lugar.nombre || evento.lugar.direccion }}</span>
+                }
+              </p>
+            }
+
+            @if (evento.asistentes.length) {
+              <p class="meta">
+                <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
+                <span>{{ evento.asistentes.length }} invitado(s)</span>
+              </p>
+            }
+
+            @if (evento.recordatorios.length) {
+              <p class="meta">
+                <ion-icon name="alarm-outline" aria-hidden="true"></ion-icon>
+                <span>
+                  {{ textoAnticipacion(evento.recordatorios[0].minutosAntes) }}
+                  @if (evento.recordatorios.length > 1) {
+                    <span>y {{ evento.recordatorios.length - 1 }} más</span>
+                  }
+                </span>
+              </p>
+            }
+
+            <div class="fila-insignias" aria-hidden="true">
+              <ion-badge
+                [color]="insigniaEstado(evento).color"
+                class="insignia-con-icono"
+                data-test="insignia-estado"
+              >
+                <ion-icon [name]="insigniaEstado(evento).icono"></ion-icon>
+                {{ insigniaEstado(evento).texto }}
+              </ion-badge>
+
+              <ion-badge
+                [color]="insigniaSync(evento).color"
+                class="insignia-con-icono"
+                data-test="insignia-sync"
+              >
+                <ion-icon [name]="insigniaSync(evento).icono"></ion-icon>
+                {{ insigniaSync(evento).texto }}
+              </ion-badge>
+
+              @for (etiqueta of evento.etiquetas; track etiqueta) {
+                <ion-badge color="light">{{ etiqueta }}</ion-badge>
+              }
+            </div>
+
+            <div class="acciones-tarjeta">
+              <ion-button
+                fill="clear"
+                size="small"
+                [color]="evento.asistire ? 'success' : 'medium'"
+                (click)="alternarAsistencia(evento)"
+                [attr.aria-label]="
+                  (evento.asistire ? 'Cancelar asistencia a ' : 'Confirmar asistencia a ') +
+                  evento.titulo
+                "
+                [attr.aria-pressed]="evento.asistire"
+                data-test="boton-asistir"
+              >
+                <ion-icon slot="start" name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+                {{ evento.asistire ? 'Asistiré' : 'No asistiré' }}
+              </ion-button>
+
+              <ion-button
+                fill="clear"
+                size="small"
+                (click)="compartir(evento)"
+                [attr.aria-label]="'Compartir ' + evento.titulo"
+                data-test="boton-compartir"
+              >
+                <ion-icon slot="start" name="share-social-outline" aria-hidden="true"></ion-icon>
+                Compartir
+              </ion-button>
+
+              <ion-button
+                fill="clear"
+                size="small"
+                (click)="abrirAcciones(evento)"
+                [attr.aria-label]="'Más acciones para ' + evento.titulo"
+                data-test="boton-acciones"
+              >
+                <ion-icon slot="icon-only" name="ellipsis-horizontal-outline"></ion-icon>
+              </ion-button>
+            </div>
+          </ion-card-content>
+        </ion-card>
+      }
+    </ion-list>
+  }
+
+  <!-- Espacio para que el botón flotante no tape la última tarjeta. -->
+  <div class="colchon-fab" aria-hidden="true"></div>
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button (click)="nuevoEvento()" aria-label="Crear un evento nuevo" data-test="boton-nuevo">
+      <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

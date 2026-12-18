@@ -1,14 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<!--
+  El idioma del documento (WCAG 3.1.1) decide con qué voz y con qué reglas de
+  pronunciación lee un lector de pantalla. La aplicación está en español y así
+  se declara desde el primer byte que recibe el navegador.
+-->
+<html lang="es">
 
 <head>
   <meta charset="utf-8" />
-  <title>Ionic App</title>
+  <title>Mis Eventos</title>
+  <meta
+    name="description"
+    content="Agenda de eventos con recordatorios, sincronización con calendarios externos y accesibilidad."
+  />
 
   <base href="/" />
 
   <meta name="color-scheme" content="light dark" />
-  <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!--
+    Se quitaron `maximum-scale=1.0` y `user-scalable=no`, que venían en la
+    plantilla de Ionic. Ambos impiden ampliar la pantalla con el gesto de
+    pinza, y eso incumple el criterio WCAG 1.4.4: quien ve poco necesita
+    exactamente ese gesto. `maximum-scale=5` deja ampliar hasta el 500 %.
+  -->
+  <meta
+    name="viewport"
+    content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0"
+  />
   <meta name="format-detection" content="telephone=no" />
   <meta name="msapplication-tap-highlight" content="no" />
 

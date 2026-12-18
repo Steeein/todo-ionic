@@ -8,6 +8,8 @@ import { CUENTA } from '../support/e2e';
 describe('Gestión de tareas', () => {
   beforeEach(() => {
     cy.crearCuenta();
+    // Tras entrar se aterriza en la agenda; las tareas están en el menú.
+    cy.irATareas();
   });
 
   it('parte sin tareas y agrega la primera', () => {
@@ -60,7 +62,8 @@ describe('Gestión de tareas', () => {
     cy.location('pathname').should('eq', '/login');
 
     cy.entrar();
-    cy.location('pathname', { timeout: 20_000 }).should('eq', '/home');
+    cy.location('pathname', { timeout: 20_000 }).should('eq', '/eventos');
+    cy.irATareas();
     cy.get('[data-test="titulo-tarea"]').should('contain.text', 'Sobrevive a la recarga');
   });
 
@@ -90,14 +93,16 @@ describe('Gestión de tareas', () => {
     cy.escribir('campo-correo', 'segundo.u3@correo.cl');
     cy.escribir('campo-contrasena', 'Otra-Clave-U3-2026!');
     cy.get('[data-test="boton-enviar"]').click();
-    cy.location('pathname', { timeout: 20_000 }).should('eq', '/home');
+    cy.location('pathname', { timeout: 20_000 }).should('eq', '/eventos');
+    cy.irATareas();
 
     cy.get('[data-test="estado-vacio"]').should('be.visible');
 
     // Y al volver la primera cuenta, sus tareas siguen ahí.
     cy.salir();
     cy.entrar(CUENTA.correo, CUENTA.contrasena);
-    cy.location('pathname', { timeout: 20_000 }).should('eq', '/home');
+    cy.location('pathname', { timeout: 20_000 }).should('eq', '/eventos');
+    cy.irATareas();
     cy.get('[data-test="titulo-tarea"]').should('contain.text', 'Privada de Diego');
   });
 });

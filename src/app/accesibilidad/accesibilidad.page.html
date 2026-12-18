@@ -1,0 +1,260 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button aria-label="Abrir el menú de navegación"></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Accesibilidad</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">Accesibilidad</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <!-- Ajustes del usuario -->
+  @if (preferencias) {
+    <ion-card>
+      <ion-card-header>
+        <ion-card-subtitle>Ajustes</ion-card-subtitle>
+        <ion-card-title>Cómo quieres ver la aplicación</ion-card-title>
+      </ion-card-header>
+
+      <ion-card-content>
+        <p class="nota">
+          Los cambios se aplican de inmediato y se guardan en este dispositivo,
+          así que valen también en la pantalla de inicio de sesión.
+        </p>
+
+        <ion-list lines="full">
+          <ion-item>
+            <ion-icon slot="start" name="text-outline" aria-hidden="true"></ion-icon>
+            <ion-range
+              [min]="1"
+              [max]="2"
+              [step]="0.1"
+              [pin]="true"
+              [snaps]="true"
+              [value]="preferencias.escalaTexto"
+              aria-label="Tamaño del texto, entre 100 y 200 por ciento"
+              (ionInput)="previsualizarEscala($any($event).detail.value)"
+              (ionChange)="confirmarEscala($any($event).detail.value)"
+              data-test="control-escala"
+            >
+              <span slot="start" aria-hidden="true">A</span>
+              <span slot="end" class="letra-grande" aria-hidden="true">A</span>
+            </ion-range>
+          </ion-item>
+
+          <ion-item lines="none">
+            <ion-label>
+              <p class="nota" data-test="valor-escala">
+                Tamaño del texto: {{ porcentajeEscala }} %
+              </p>
+            </ion-label>
+          </ion-item>
+
+          <ion-item>
+            <ion-icon slot="start" name="contrast-outline" aria-hidden="true"></ion-icon>
+            <ion-toggle
+              justify="space-between"
+              [checked]="preferencias.altoContraste"
+              (ionChange)="cambiar('altoContraste', $any($event).detail.checked)"
+              data-test="toggle-contraste"
+            >
+              Alto contraste
+            </ion-toggle>
+          </ion-item>
+
+          <ion-item>
+            <ion-icon slot="start" name="accessibility-outline" aria-hidden="true"></ion-icon>
+            <ion-toggle
+              justify="space-between"
+              [checked]="preferencias.menosMovimiento"
+              (ionChange)="cambiar('menosMovimiento', $any($event).detail.checked)"
+              data-test="toggle-movimiento"
+            >
+              Reducir el movimiento
+            </ion-toggle>
+          </ion-item>
+
+          <ion-item>
+            <ion-icon slot="start" name="link-outline" aria-hidden="true"></ion-icon>
+            <ion-toggle
+              justify="space-between"
+              [checked]="preferencias.subrayarEnlaces"
+              (ionChange)="cambiar('subrayarEnlaces', $any($event).detail.checked)"
+              data-test="toggle-enlaces"
+            >
+              Subrayar los enlaces
+            </ion-toggle>
+          </ion-item>
+
+          <ion-item>
+            <ion-icon slot="start" name="volume-high-outline" aria-hidden="true"></ion-icon>
+            <ion-toggle
+              justify="space-between"
+              [checked]="preferencias.anunciosDeVoz"
+              (ionChange)="cambiar('anunciosDeVoz', $any($event).detail.checked)"
+              data-test="toggle-anuncios"
+            >
+              Anunciar los cambios al lector de pantalla
+            </ion-toggle>
+          </ion-item>
+        </ion-list>
+
+        <div class="acciones-fila">
+          <ion-button fill="outline" size="small" (click)="probarAnuncio()" data-test="boton-probar-anuncio">
+            <ion-icon slot="start" name="volume-high-outline" aria-hidden="true"></ion-icon>
+            Probar un anuncio
+          </ion-button>
+          <ion-button fill="outline" size="small" color="medium" (click)="restablecer()" data-test="boton-restablecer">
+            <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
+            Restablecer
+          </ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  }
+
+  <!-- Auditoría -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-subtitle>WCAG 2.2</ion-card-subtitle>
+      <ion-card-title>Auditoría automática</ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content>
+      <p class="nota">
+        Revisa el documento que está a la vista contra trece criterios de la
+        norma. No reemplaza una prueba manual con lector de pantalla, pero
+        detecta lo que se cuela al escribir código: imágenes sin alternativa,
+        botones sin nombre, encabezados que saltan niveles.
+      </p>
+
+      <ion-button
+        expand="block"
+        [disabled]="auditando"
+        (click)="auditar()"
+        data-test="boton-auditar"
+      >
+        @if (auditando) {
+          <ion-spinner slot="start" name="dots"></ion-spinner>
+        } @else {
+          <ion-icon slot="start" name="play-outline" aria-hidden="true"></ion-icon>
+        }
+        Ejecutar la auditoría
+      </ion-button>
+
+      @if (informe) {
+        <div class="resultado" role="status" aria-live="polite" data-test="resultado-auditoria">
+          <div class="marcador">
+            <span class="cifra" data-test="cumplimiento">{{ informe.cumplimiento }}%</span>
+            <span class="rotulo">cumplimiento</span>
+          </div>
+          <div class="fila-insignias">
+            <ion-badge color="success" data-test="aprobadas">{{ informe.aprobadas }} aprobadas</ion-badge>
+            <ion-badge color="danger" data-test="fallidas">{{ informe.fallidas }} fallidas</ion-badge>
+            <ion-badge color="medium">{{ informe.noAplicables }} no aplican</ion-badge>
+          </div>
+        </div>
+
+        <ion-list lines="full" data-test="lista-comprobaciones">
+          @for (comprobacion of informe.comprobaciones; track comprobacion.id) {
+            <ion-item>
+              <ion-icon
+                slot="start"
+                [name]="iconoDe(comprobacion)"
+                [color]="colorDe(comprobacion)"
+                aria-hidden="true"
+              ></ion-icon>
+              <ion-label class="ion-text-wrap">
+                <h3>{{ comprobacion.descripcion }}</h3>
+                <p class="criterio">
+                  WCAG {{ comprobacion.criterio.codigo }} ({{ comprobacion.criterio.nivel }}) ·
+                  {{ comprobacion.criterio.nombre }}
+                </p>
+                <p>{{ comprobacion.detalle }}</p>
+                <span class="solo-lectores">
+                  Resultado: {{ comprobacion.estado }}.
+                </span>
+              </ion-label>
+            </ion-item>
+          }
+        </ion-list>
+
+        <ion-button
+          expand="block"
+          fill="outline"
+          class="ion-margin-top"
+          (click)="copiarInforme()"
+          data-test="boton-copiar-informe"
+        >
+          <ion-icon slot="start" name="clipboard-outline" aria-hidden="true"></ion-icon>
+          Copiar el informe
+        </ion-button>
+      }
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Contraste del tema -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-subtitle>WCAG 1.4.3</ion-card-subtitle>
+      <ion-card-title>Contraste de la paleta</ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content>
+      <p class="nota">
+        Razón de contraste de cada par de colores del tema. El mínimo para el
+        texto normal es 4,5:1. Estos mismos números se recalculan en las
+        pruebas automatizadas, de modo que un cambio de color que baje del
+        mínimo rompe la compilación.
+      </p>
+
+      <ion-list lines="full" data-test="lista-contraste">
+        @for (par of paresDeColor; track par.nombre) {
+          <ion-item>
+            <span
+              class="muestra"
+              [style.background]="par.fondo"
+              [style.color]="par.frente"
+              aria-hidden="true"
+            >Aa</span>
+            <ion-label class="ion-text-wrap">
+              <h3>{{ par.nombre }}</h3>
+              <p>{{ contraste(par) }}:1 · mínimo {{ par.minimo }}:1</p>
+            </ion-label>
+            <ion-badge slot="end" [color]="cumple(par) ? 'success' : 'danger'">
+              {{ cumple(par) ? 'cumple' : 'no cumple' }}
+            </ion-badge>
+          </ion-item>
+        }
+      </ion-list>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Cómo se navega con teclado -->
+  <ion-card class="tarjeta-nota">
+    <ion-card-header>
+      <ion-card-subtitle>Teclado y lector de pantalla</ion-card-subtitle>
+      <ion-card-title>Cómo usar la aplicación sin tocar la pantalla</ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content>
+      <ul>
+        <li><strong>Tabulador</strong>: avanza al siguiente control. El foco se ve con un borde grueso de color.</li>
+        <li><strong>Mayúsculas + Tabulador</strong>: retrocede.</li>
+        <li><strong>Intro</strong> o <strong>Espacio</strong>: acciona el control enfocado.</li>
+        <li><strong>Escape</strong>: cierra el diálogo que esté abierto.</li>
+        <li>Al entrar con el tabulador aparece arriba el enlace <em>Saltar al contenido</em>, que se brinca el menú.</li>
+      </ul>
+      <p class="nota">
+        Probado con TalkBack en Android y con NVDA en el navegador. El detalle
+        de esas pruebas está en la documentación del proyecto.
+      </p>
+    </ion-card-content>
+  </ion-card>
+</ion-content>

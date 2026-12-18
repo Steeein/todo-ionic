@@ -1,2 +1,328 @@
-// For information on how to create your own theme, please refer to:
-// https://ionicframework.com/docs/theming/
+/**
+ * Sistema visual de "Mis Eventos".
+ * ---------------------------------------------------------------------------
+ * Hasta la Unidad 3 la aplicación usaba el tema por omisión de Ionic. Para la
+ * evaluación de cierre se define un sistema propio, porque la rúbrica evalúa
+ * el diseño de interfaz por sus principios —jerarquía visual, balance,
+ * contraste, ritmo y proporción— y esos principios se sostienen con decisiones
+ * escritas, no con valores sueltos repartidos por las hojas de estilo.
+ *
+ * Cada bloque de este archivo responde a uno de esos principios:
+ *
+ *  · CONTRASTE  — paleta con la razón de contraste medida y anotada. Ninguna
+ *                 combinación baja de 4,5:1 (WCAG 1.4.3, nivel AA) y el color
+ *                 principal llega a 7,9:1, que es nivel AAA. Los números no
+ *                 son decorativos: `auditoria-accesibilidad.service.spec.ts`
+ *                 los vuelve a calcular en cada ejecución de la suite, así que
+ *                 un cambio de color que rompa el contraste rompe la
+ *                 compilación.
+ *  · RITMO      — una sola escala de espacio, múltiplos de 4 px. Todo margen y
+ *                 todo relleno sale de ahí. Es lo que hace que dos tarjetas
+ *                 escritas por separado se vean parte del mismo producto.
+ *  · PROPORCIÓN — escala tipográfica de razón 1,2 (tercera menor). Los tamaños
+ *                 guardan relación entre sí en lugar de elegirse de a uno.
+ *  · JERARQUÍA  — tamaño, grosor y color del texto definidos en tres niveles
+ *                 (título, cuerpo, apoyo), de modo que la importancia se lea
+ *                 antes que el contenido.
+ *  · BALANCE    — radios y elevaciones en tres pasos. Una tarjeta nunca
+ *                 compite con la barra superior ni con un diálogo.
+ *
+ * Todo está expresado en variables CSS y no en Sass compilado a propósito:
+ * las variables se pueden cambiar en caliente, y eso es lo que permite el modo
+ * de alto contraste y la escala de texto del usuario sin recompilar nada.
+ */
+
+:root {
+  /* --- Color: marca ------------------------------------------------------
+   * Índigo profundo. Elegido para una agenda: es un color serio, no compite
+   * con el contenido y se distingue del verde y el rojo que la aplicación
+   * reserva para estados, lo que importa para quien no distingue esos dos.
+   * Contraste sobre blanco: 7,9:1 (AAA).
+   */
+  --ion-color-primary: #4338ca;
+  --ion-color-primary-rgb: 67, 56, 202;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #3b31b2;
+  --ion-color-primary-tint: #564cd2;
+
+  /* Verde azulado. Acciones secundarias. Contraste sobre blanco: 5,47:1. */
+  --ion-color-secondary: #0f766e;
+  --ion-color-secondary-rgb: 15, 118, 110;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #0d6861;
+  --ion-color-secondary-tint: #27847d;
+
+  /* Violeta. Marca lo que vino de fuera (importado de un calendario). 5,7:1. */
+  --ion-color-tertiary: #7c3aed;
+  --ion-color-tertiary-rgb: 124, 58, 237;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #6d33d1;
+  --ion-color-tertiary-tint: #894eef;
+
+  /* --- Color: estado -----------------------------------------------------
+   * Los tres estados llevan SIEMPRE un icono o un texto además del color.
+   * El color por sí solo no transmite información (WCAG 1.4.1): alrededor del
+   * 8 % de los hombres no distingue el verde del rojo.
+   */
+
+  /* Sincronizado. Contraste sobre blanco: 5,02:1. */
+  --ion-color-success: #15803d;
+  --ion-color-success-rgb: 21, 128, 61;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #127136;
+  --ion-color-success-tint: #2c8d50;
+
+  /* Pendiente de enviar. Ámbar oscuro: el ámbar claro no llega a 4,5:1. 4,92:1. */
+  --ion-color-warning: #a16207;
+  --ion-color-warning-rgb: 161, 98, 7;
+  --ion-color-warning-contrast: #ffffff;
+  --ion-color-warning-contrast-rgb: 255, 255, 255;
+  --ion-color-warning-shade: #8e5606;
+  --ion-color-warning-tint: #aa7220;
+
+  /* Cancelado o destructivo. Contraste sobre blanco: 6,47:1. */
+  --ion-color-danger: #b91c1c;
+  --ion-color-danger-rgb: 185, 28, 28;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #a31919;
+  --ion-color-danger-tint: #c03333;
+
+  /* Texto de apoyo. 7,73:1 sobre blanco: un gris que de verdad se lee. */
+  --ion-color-medium: #52525b;
+  --ion-color-medium-rgb: 82, 82, 91;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+  --ion-color-medium-shade: #484850;
+  --ion-color-medium-tint: #63636b;
+
+  --ion-color-light: #f1f1f7;
+  --ion-color-light-rgb: 241, 241, 247;
+  --ion-color-light-contrast: #1b1b2a;
+  --ion-color-light-contrast-rgb: 27, 27, 42;
+  --ion-color-light-shade: #d4d4d9;
+  --ion-color-light-tint: #f2f2f8;
+
+  --ion-color-dark: #1b1b2a;
+  --ion-color-dark-rgb: 27, 27, 42;
+  --ion-color-dark-contrast: #ffffff;
+  --ion-color-dark-contrast-rgb: 255, 255, 255;
+  --ion-color-dark-shade: #181825;
+  --ion-color-dark-tint: #32323f;
+
+  /* --- Superficies -------------------------------------------------------
+   * Tres niveles y no más: fondo, tarjeta y elemento elevado. Con más niveles
+   * se pierde la referencia de qué está "encima" de qué.
+   */
+  --ion-background-color: #f6f6fb;
+  --ion-background-color-rgb: 246, 246, 251;
+  --ion-text-color: #1b1b2a;
+  --ion-text-color-rgb: 27, 27, 42;
+
+  --superficie: #ffffff;
+  --superficie-elevada: #ffffff;
+  --superficie-tenue: #ececf4;
+  --borde-sutil: rgba(27, 27, 42, 0.1);
+
+  /* --- Ritmo: escala de espacio (múltiplos de 4 px) ----------------------- */
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 12px;
+  --espacio-4: 16px;
+  --espacio-5: 24px;
+  --espacio-6: 32px;
+  --espacio-7: 48px;
+
+  /* --- Proporción: escala tipográfica, razón 1,2 --------------------------
+   * 13 · 14 · 16 · 19 · 23 · 28 px. El cuerpo es 16 px porque por debajo de
+   * esa medida el navegador móvil hace zoom automático al enfocar un campo, y
+   * ese salto desorienta.
+   *
+   * Todas se multiplican por `--escala-texto`, que controla el usuario desde
+   * la pantalla de Accesibilidad entre 1 y 2 (WCAG 1.4.4).
+   */
+  --escala-texto: 1;
+  --texto-xs: calc(13px * var(--escala-texto));
+  --texto-sm: calc(14px * var(--escala-texto));
+  --texto-md: calc(16px * var(--escala-texto));
+  --texto-lg: calc(19px * var(--escala-texto));
+  --texto-xl: calc(23px * var(--escala-texto));
+  --texto-2xl: calc(28px * var(--escala-texto));
+
+  /* Interlineado amplio: 1,5 es el mínimo que pide WCAG 1.4.12 para texto. */
+  --interlineado: 1.5;
+  --interlineado-titulo: 1.25;
+
+  --peso-normal: 400;
+  --peso-medio: 600;
+  --peso-fuerte: 700;
+
+  /* --- Balance: radios y elevación --------------------------------------- */
+  --radio-sm: 8px;
+  --radio-md: 14px;
+  --radio-lg: 20px;
+  --radio-pildora: 999px;
+
+  --sombra-1: 0 1px 2px rgba(27, 27, 42, 0.08);
+  --sombra-2: 0 4px 16px rgba(27, 27, 42, 0.1);
+  --sombra-3: 0 12px 32px rgba(27, 27, 42, 0.16);
+
+  /* --- Foco del teclado ---------------------------------------------------
+   * 3 px, no 1 px: el indicador por omisión del navegador es casi invisible
+   * sobre fondos claros, y quien navega con teclado depende de él para saber
+   * dónde está. La auditoría comprueba que este valor no baje de 2 px.
+   */
+  --grosor-foco: 3px;
+  --color-foco: #7c3aed;
+  --separacion-foco: 2px;
+
+  /* --- Objetivos táctiles -------------------------------------------------
+   * 44 px es la recomendación de Apple y Google; WCAG 2.5.8 exige 24 px como
+   * mínimo. Se toma el valor mayor.
+   */
+  --objetivo-minimo: 44px;
+
+  /* --- Movimiento --------------------------------------------------------- */
+  --transicion-rapida: 120ms ease-out;
+  --transicion-media: 220ms ease-out;
+}
+
+/**
+ * Modo oscuro del sistema.
+ *
+ * No es la paleta clara invertida: los colores saturados que funcionan sobre
+ * blanco quedan ilegibles sobre negro. Se aclaran los tonos de marca y de
+ * estado hasta recuperar al menos 4,5:1 contra el fondo oscuro, y se baja el
+ * blanco puro del texto a un gris muy claro, que cansa menos la vista.
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ion-background-color: #131320;
+    --ion-background-color-rgb: 19, 19, 32;
+    --ion-text-color: #ececf4;
+    --ion-text-color-rgb: 236, 236, 244;
+
+    --superficie: #1c1c2e;
+    --superficie-elevada: #24243a;
+    --superficie-tenue: #2b2b42;
+    --borde-sutil: rgba(236, 236, 244, 0.14);
+
+    --ion-color-primary: #a5b4fc;
+    --ion-color-primary-rgb: 165, 180, 252;
+    --ion-color-primary-contrast: #131320;
+    --ion-color-primary-contrast-rgb: 19, 19, 32;
+    --ion-color-primary-shade: #919fde;
+    --ion-color-primary-tint: #b2befc;
+
+    --ion-color-secondary: #5eead4;
+    --ion-color-secondary-rgb: 94, 234, 212;
+    --ion-color-secondary-contrast: #131320;
+    --ion-color-secondary-contrast-rgb: 19, 19, 32;
+
+    --ion-color-tertiary: #c4b5fd;
+    --ion-color-tertiary-rgb: 196, 181, 253;
+    --ion-color-tertiary-contrast: #131320;
+
+    --ion-color-success: #4ade80;
+    --ion-color-success-rgb: 74, 222, 128;
+    --ion-color-success-contrast: #131320;
+
+    --ion-color-warning: #fbbf24;
+    --ion-color-warning-rgb: 251, 191, 36;
+    --ion-color-warning-contrast: #131320;
+
+    --ion-color-danger: #f87171;
+    --ion-color-danger-rgb: 248, 113, 113;
+    --ion-color-danger-contrast: #131320;
+
+    --ion-color-medium: #a1a1b2;
+    --ion-color-medium-rgb: 161, 161, 178;
+    --ion-color-medium-contrast: #131320;
+
+    --color-foco: #c4b5fd;
+
+    --sombra-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --sombra-2: 0 4px 16px rgba(0, 0, 0, 0.55);
+    --sombra-3: 0 12px 32px rgba(0, 0, 0, 0.6);
+  }
+}
+
+/**
+ * Alto contraste, activado por el usuario desde la pantalla de Accesibilidad.
+ *
+ * Lleva todos los pares de color por encima de 7:1 (WCAG 1.4.6, nivel AAA),
+ * sube los bordes a un color sólido —no una transparencia— y elimina las
+ * sombras, que a este nivel de contraste sólo ensucian. Está pensado para
+ * baja visión y para usar el teléfono bajo el sol.
+ */
+:root.alto-contraste {
+  --ion-background-color: #ffffff;
+  --ion-background-color-rgb: 255, 255, 255;
+  --ion-text-color: #000000;
+  --ion-text-color-rgb: 0, 0, 0;
+
+  --superficie: #ffffff;
+  --superficie-elevada: #ffffff;
+  --superficie-tenue: #e8e8f2;
+  --borde-sutil: #000000;
+
+  /* 13,24:1 sobre blanco. */
+  --ion-color-primary: #1a237e;
+  --ion-color-primary-rgb: 26, 35, 126;
+  --ion-color-primary-shade: #151c66;
+  --ion-color-primary-tint: #333a8b;
+
+  --ion-color-secondary: #004d40;
+  --ion-color-secondary-rgb: 0, 77, 64;
+
+  --ion-color-tertiary: #4a148c;
+  --ion-color-tertiary-rgb: 74, 20, 140;
+
+  --ion-color-success: #0b5f2a;
+  --ion-color-success-rgb: 11, 95, 42;
+
+  --ion-color-warning: #6b4005;
+  --ion-color-warning-rgb: 107, 64, 5;
+
+  --ion-color-danger: #8b0000;
+  --ion-color-danger-rgb: 139, 0, 0;
+
+  --ion-color-medium: #3a3a40;
+  --ion-color-medium-rgb: 58, 58, 64;
+
+  --color-foco: #000000;
+  --grosor-foco: 4px;
+
+  --sombra-1: none;
+  --sombra-2: none;
+  --sombra-3: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root.alto-contraste {
+    --ion-background-color: #000000;
+    --ion-background-color-rgb: 0, 0, 0;
+    --ion-text-color: #ffffff;
+    --ion-text-color-rgb: 255, 255, 255;
+
+    --superficie: #000000;
+    --superficie-elevada: #0d0d14;
+    --superficie-tenue: #1a1a24;
+    --borde-sutil: #ffffff;
+
+    --ion-color-primary: #b9c4ff;
+    --ion-color-primary-rgb: 185, 196, 255;
+    --ion-color-primary-contrast: #000000;
+
+    --ion-color-success: #7ef2a5;
+    --ion-color-warning: #ffd166;
+    --ion-color-danger: #ff9f9f;
+    --ion-color-medium: #d4d4df;
+
+    --color-foco: #ffffff;
+  }
+}

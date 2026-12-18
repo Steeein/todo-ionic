@@ -35,3 +35,204 @@
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import "@ionic/angular/css/palettes/dark.system.css";
+
+/* ===========================================================================
+ * Capa propia de la evaluación de cierre.
+ *
+ * Lo que sigue no es "estilo decorativo": cada bloque resuelve un requisito
+ * concreto de accesibilidad o de consistencia visual, y está anotado con el
+ * criterio WCAG correspondiente para que la auditoría del informe se pueda
+ * verificar contra la norma.
+ * ======================================================================== */
+
+/* --- Tipografía base ------------------------------------------------------
+ * Una sola familia, con la pila del sistema: en Android resuelve a Roboto, en
+ * iOS a San Francisco. Son las fuentes que el usuario ya tiene instaladas y
+ * ajustadas, así que cargan al instante y respetan sus preferencias.
+ */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+    sans-serif;
+  font-size: var(--texto-md);
+  line-height: var(--interlineado);
+  /* Que el sistema operativo nunca reduzca el texto por su cuenta. */
+  -webkit-text-size-adjust: 100%;
+}
+
+h1, h2, h3, h4 {
+  line-height: var(--interlineado-titulo);
+  font-weight: var(--peso-fuerte);
+  /* El balanceo evita el título de dos líneas con una sola palabra abajo. */
+  text-wrap: balance;
+}
+
+h1 { font-size: var(--texto-2xl); }
+h2 { font-size: var(--texto-xl); }
+h3 { font-size: var(--texto-lg); }
+h4 { font-size: var(--texto-md); }
+
+/* --- Foco visible (WCAG 2.4.7) --------------------------------------------
+ * `:focus-visible` y no `:focus`: así el anillo aparece al navegar con teclado
+ * y no al tocar con el dedo, que es lo que hace que muchos equipos acaben
+ * desactivando el foco por completo y dejen la aplicación inutilizable con
+ * teclado.
+ */
+*:focus-visible,
+ion-button:focus-visible,
+ion-item:focus-visible,
+ion-checkbox:focus-visible,
+ion-toggle:focus-visible,
+ion-segment-button:focus-visible,
+a:focus-visible {
+  outline: var(--grosor-foco) solid var(--color-foco);
+  outline-offset: var(--separacion-foco);
+  border-radius: var(--radio-sm);
+}
+
+/* --- Enlace de salto al contenido (WCAG 2.4.1) ----------------------------
+ * Está siempre en el DOM y es el primer elemento enfocable. Permanece fuera de
+ * la vista hasta que recibe el foco, momento en que aparece arriba a la
+ * izquierda. Quien navega con teclado se salta el menú con una pulsación.
+ */
+.salto-contenido {
+  position: absolute;
+  top: calc(var(--espacio-2) * -10);
+  left: var(--espacio-2);
+  z-index: 10000;
+  padding: var(--espacio-2) var(--espacio-4);
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+  border-radius: var(--radio-sm);
+  font-weight: var(--peso-medio);
+  text-decoration: none;
+  transition: top var(--transicion-rapida);
+}
+
+.salto-contenido:focus {
+  top: var(--espacio-2);
+}
+
+/* --- Texto sólo para lectores de pantalla ---------------------------------
+ * Oculta visualmente sin sacar del árbol de accesibilidad. No se usa
+ * `display: none` ni `visibility: hidden` porque ambos esconden el contenido
+ * también del lector, que es justo lo contrario de lo que se busca.
+ */
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Objetivos táctiles (WCAG 2.5.8) -------------------------------------- */
+ion-button,
+ion-fab-button,
+ion-segment-button,
+ion-menu-button,
+ion-back-button {
+  min-height: var(--objetivo-minimo);
+}
+
+ion-button[size="small"] {
+  /* Los botones pequeños conservan 36 px: por encima del mínimo de 24 px que
+   * exige la norma, y suficientes para no fallar el toque en una fila densa. */
+  min-height: 36px;
+}
+
+/* --- Preferencia del usuario: menos movimiento (WCAG 2.3.3) --------------- */
+:root.menos-movimiento *,
+:root.menos-movimiento *::before,
+:root.menos-movimiento *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Se respeta también la preferencia declarada en el sistema operativo. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* --- Preferencia del usuario: subrayar enlaces (WCAG 1.4.1) ---------------
+ * Sin subrayado, un enlace dentro de un párrafo se distingue sólo por el
+ * color, y eso deja fuera a quien no percibe ese color.
+ */
+:root.subrayar-enlaces a,
+:root.subrayar-enlaces ion-router-link {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* --- Componentes compartidos ----------------------------------------------
+ * Tarjeta, cabecera de sección y estado vacío aparecen en cuatro pantallas.
+ * Definirlos una vez es lo que hace que las cuatro se vean del mismo producto;
+ * repetirlos en cada hoja es lo que hace que se vayan separando.
+ */
+ion-card {
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-1);
+  background: var(--superficie);
+  margin-inline: var(--espacio-4);
+  margin-block: var(--espacio-4);
+}
+
+ion-card-title {
+  font-size: var(--texto-lg);
+  font-weight: var(--peso-fuerte);
+}
+
+ion-card-subtitle {
+  font-size: var(--texto-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ion-color-medium);
+}
+
+/* Estado vacío: un icono grande, una frase que explica y otra que sugiere qué
+ * hacer. Una lista vacía sin explicación se lee como un error de la
+ * aplicación. */
+.estado-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-2);
+  padding: var(--espacio-7) var(--espacio-5);
+  text-align: center;
+  color: var(--ion-color-medium);
+}
+
+.estado-vacio ion-icon {
+  font-size: 3rem;
+  opacity: 0.55;
+}
+
+.estado-vacio .pista {
+  font-size: var(--texto-sm);
+}
+
+/* Fila de distintivos con separación constante. */
+.fila-insignias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  align-items: center;
+}
+
+/* Los distintivos llevan icono además de color (WCAG 1.4.1). */
+.insignia-con-icono {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+}

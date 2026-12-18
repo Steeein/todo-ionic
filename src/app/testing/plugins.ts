@@ -53,6 +53,27 @@ export const dobles = {
     bodega.delete(key);
   }),
 
+  // @capacitor/push-notifications
+  pushRegistrar: vi.fn(),
+  pushVerificarPermisos: vi.fn(),
+  pushPedirPermisos: vi.fn(),
+  pushEscuchar: vi.fn(),
+  pushQuitarEscuchas: vi.fn(),
+
+  // @capacitor/local-notifications
+  localProgramar: vi.fn(),
+  localCancelar: vi.fn(),
+  localPendientes: vi.fn(),
+  localVerificarPermisos: vi.fn(),
+  localPedirPermisos: vi.fn(),
+  localCrearCanal: vi.fn(),
+  localEscuchar: vi.fn(),
+  localQuitarEscuchas: vi.fn(),
+
+  // @capacitor/share
+  compartir: vi.fn(),
+  puedeCompartir: vi.fn(),
+
   // @capacitor/core
   esPlataformaNativa: vi.fn(() => true),
   plataforma: vi.fn(() => 'android'),
@@ -88,6 +109,27 @@ export function reiniciarPlugins(): void {
   dobles.movimientoQuitarEscuchas.mockResolvedValue(undefined);
   dobles.archivoEscribir.mockResolvedValue({ uri: '/data/foto.jpeg' });
   dobles.archivoBorrar.mockResolvedValue(undefined);
+
+  // Notificaciones: por omisión, permiso concedido y todo funciona. Cada
+  // prueba que quiera el caso contrario lo configura explícitamente, que es
+  // más legible que un estado inicial pesimista repetido en todas partes.
+  dobles.pushVerificarPermisos.mockResolvedValue({ receive: 'granted' });
+  dobles.pushPedirPermisos.mockResolvedValue({ receive: 'granted' });
+  dobles.pushRegistrar.mockResolvedValue(undefined);
+  dobles.pushEscuchar.mockResolvedValue({ remove: vi.fn() });
+  dobles.pushQuitarEscuchas.mockResolvedValue(undefined);
+
+  dobles.localVerificarPermisos.mockResolvedValue({ display: 'granted' });
+  dobles.localPedirPermisos.mockResolvedValue({ display: 'granted' });
+  dobles.localProgramar.mockResolvedValue({ notifications: [] });
+  dobles.localCancelar.mockResolvedValue(undefined);
+  dobles.localPendientes.mockResolvedValue({ notifications: [] });
+  dobles.localCrearCanal.mockResolvedValue(undefined);
+  dobles.localEscuchar.mockResolvedValue({ remove: vi.fn() });
+  dobles.localQuitarEscuchas.mockResolvedValue(undefined);
+
+  dobles.compartir.mockResolvedValue({ activityType: 'prueba' });
+  dobles.puedeCompartir.mockResolvedValue({ value: true });
 }
 
 // --- Módulos simulados ---------------------------------------------------
@@ -133,7 +175,40 @@ export const preferencias = () => ({
   Preferences: { get: dobles.prefObtener, set: dobles.prefGuardar, remove: dobles.prefBorrar },
 });
 
+export const push = () => ({
+  PushNotifications: {
+    register: dobles.pushRegistrar,
+    checkPermissions: dobles.pushVerificarPermisos,
+    requestPermissions: dobles.pushPedirPermisos,
+    addListener: dobles.pushEscuchar,
+    removeAllListeners: dobles.pushQuitarEscuchas,
+  },
+});
+
+export const locales = () => ({
+  LocalNotifications: {
+    schedule: dobles.localProgramar,
+    cancel: dobles.localCancelar,
+    getPending: dobles.localPendientes,
+    checkPermissions: dobles.localVerificarPermisos,
+    requestPermissions: dobles.localPedirPermisos,
+    createChannel: dobles.localCrearCanal,
+    addListener: dobles.localEscuchar,
+    removeAllListeners: dobles.localQuitarEscuchas,
+  },
+});
+
+export const compartirPlugin = () => ({
+  Share: { share: dobles.compartir, canShare: dobles.puedeCompartir },
+});
+
 export const nucleo = () => ({
+  // `registerPlugin` lo llaman los propios paquetes de los plugins al
+  // importarse. Si el doble no lo expone, cualquier prueba que arrastre
+  // indirectamente uno de ellos falla al cargar el archivo, con un error que
+  // no apunta a la causa. Devuelve un objeto vacío porque los métodos reales
+  // ya los sustituyen las fábricas de más arriba.
+  registerPlugin: (_nombre: string, _implementaciones?: unknown) => ({}) as Record<string, unknown>,
   Capacitor: {
     isNativePlatform: dobles.esPlataformaNativa,
     getPlatform: dobles.plataforma,

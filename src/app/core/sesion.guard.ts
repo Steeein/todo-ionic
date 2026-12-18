@@ -39,5 +39,5 @@ export const invitadoGuard: CanActivateFn = (): true | UrlTree => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
-  return auth.estaAutenticado() ? router.createUrlTree(['/home']) : true;
+  return auth.estaAutenticado() ? router.createUrlTree(['/eventos']) : true;
 };

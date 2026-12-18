@@ -94,7 +94,7 @@ describe('sesionGuard e invitadoGuard', () => {
       const resultado = TestBed.runInInjectionContext(() => invitadoGuard(ruta, estado));
 
       expect(resultado).not.toBe(true);
-      expect(router.createUrlTree).toHaveBeenCalledWith(['/home']);
+      expect(router.createUrlTree).toHaveBeenCalledWith(['/eventos']);
     });
   });
 });

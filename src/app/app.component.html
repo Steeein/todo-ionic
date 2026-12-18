@@ -1,4 +1,19 @@
 <ion-app>
+  <!--
+    Enlace de salto (WCAG 2.4.1). Es el primer elemento enfocable del
+    documento y permanece fuera de la vista hasta que recibe el foco: quien
+    navega con teclado se salta el menú con una sola pulsación, y quien usa el
+    ratón nunca lo ve.
+  -->
+  <a
+    href="#contenido-principal"
+    class="salto-contenido"
+    data-salto-contenido
+    (click)="saltarAlContenido($event)"
+  >
+    Saltar al contenido
+  </a>
+
   <ion-split-pane contentId="contenido-principal" when="lg">
     <ion-menu contentId="contenido-principal" type="overlay" [disabled]="!sesion">
       <ion-header>
@@ -10,28 +25,45 @@
       <ion-content>
         @if (sesion) {
           <ion-item lines="full" class="usuario" data-test="usuario-activo">
+            <ion-icon slot="start" name="person-circle-outline" aria-hidden="true"></ion-icon>
             <ion-label>
               <h3>{{ sesion.nombre }}</h3>
               <p>{{ sesion.correo }}</p>
             </ion-label>
+            @if (avisosSinLeer > 0) {
+              <ion-badge
+                slot="end"
+                color="warning"
+                [attr.aria-label]="avisosSinLeer + ' avisos sin leer'"
+                data-test="avisos-sin-leer"
+              >
+                {{ avisosSinLeer }}
+              </ion-badge>
+            }
           </ion-item>
         }
 
-        <ion-list lines="none">
-          @for (pagina of paginas; track pagina.ruta) {
-            <ion-menu-toggle autoHide="false">
-              <ion-item
-                [routerLink]="[pagina.ruta]"
-                routerDirection="root"
-                routerLinkActive="item-activo"
-                detail="false"
-              >
-                <ion-icon slot="start" [name]="pagina.icono"></ion-icon>
-                <ion-label>{{ pagina.titulo }}</ion-label>
-              </ion-item>
-            </ion-menu-toggle>
-          }
-        </ion-list>
+        <!-- `nav` + `aria-label` convierte el menú en un punto de referencia
+             que los lectores de pantalla saben saltar directamente. -->
+        <nav aria-label="Secciones de la aplicación">
+          <ion-list lines="none">
+            @for (pagina of paginas; track pagina.ruta) {
+              <ion-menu-toggle autoHide="false">
+                <ion-item
+                  [routerLink]="[pagina.ruta]"
+                  routerDirection="root"
+                  routerLinkActive="item-activo"
+                  [routerLinkActiveOptions]="{ exact: false }"
+                  ariaCurrentWhenActive="page"
+                  detail="false"
+                >
+                  <ion-icon slot="start" [name]="pagina.icono" aria-hidden="true"></ion-icon>
+                  <ion-label>{{ pagina.titulo }}</ion-label>
+                </ion-item>
+              </ion-menu-toggle>
+            }
+          </ion-list>
+        </nav>
 
         @if (sesion) {
           <ion-list lines="none">
@@ -42,7 +74,7 @@
                 (click)="confirmarCierreDeSesion()"
                 data-test="cerrar-sesion"
               >
-                <ion-icon slot="start" name="log-out-outline" color="danger"></ion-icon>
+                <ion-icon slot="start" name="log-out-outline" color="danger" aria-hidden="true"></ion-icon>
                 <ion-label color="danger">Cerrar sesión</ion-label>
               </ion-item>
             </ion-menu-toggle>

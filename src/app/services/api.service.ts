@@ -3,9 +3,25 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, timer } from 'rxjs';
 import { retry, timeout } from 'rxjs/operators';
 
+import { CacheService } from '../core/cache.service';
 import { RegistroService } from '../core/registro.service';
 import { RendimientoService } from '../core/rendimiento.service';
 import { environment } from '../../environments/environment';
+
+/**
+ * Envoltorio interno para sacar una respuesta fallida de la caché.
+ *
+ * `CacheService.obtener()` guarda lo que la función devuelve, así que la única
+ * forma de decirle "esto no lo guardes" es lanzar. Se lanza entonces este
+ * objeto, que transporta la respuesta ya traducida, y quien llama la recupera
+ * intacta: el error nunca sale de `ApiService`.
+ */
+class RespuestaFallida extends Error {
+  constructor(readonly respuesta: RespuestaApi<unknown>) {
+    super(respuesta.mensaje);
+    this.name = 'RespuestaFallida';
+  }
+}
 
 /** Forma de una tarea en la API remota (JSONPlaceholder). */
 export interface TareaRemota {
@@ -31,6 +47,31 @@ export interface RespuestaApi<T> {
   mensaje: string;
   datos: T | null;
   duracionMs: number;
+}
+
+/**
+ * Ajustes de una petición a un servicio externo distinto del configurado en
+ * `environment` (Google Calendar, Microsoft Graph, la API de lugares).
+ *
+ * Se añadieron en la evaluación de cierre. Antes, `ApiService` sólo sabía
+ * hablar con una URL base fija; al aparecer tres servicios externos más, la
+ * alternativa era que cada uno trajera su propio cliente HTTP, y con él su
+ * propia versión —casi siempre peor— del tiempo máximo, los reintentos, el
+ * bloqueo de orígenes sin cifrar y la medición. Abrir aquí un método público
+ * mantiene todo eso en un solo lugar.
+ */
+export interface OpcionesPeticion {
+  /** Cabeceras adicionales. Aquí viaja el `Authorization` de OAuth. */
+  cabeceras?: Record<string, string>;
+  tiempoMaximoMs?: number;
+  reintentos?: number;
+  /**
+   * Vigencia de la caché para peticiones GET, en milisegundos. `0` la
+   * desactiva, que es lo correcto para cualquier método que escriba.
+   */
+  cacheMs?: number;
+  /** Nombre con el que se anota la medición de rendimiento. */
+  etiqueta?: string;
 }
 
 /**
@@ -60,6 +101,7 @@ export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly registro = inject(RegistroService);
   private readonly rendimiento = inject(RendimientoService);
+  private readonly cache = inject(CacheService);
 
   private readonly base = environment.api.url;
 
@@ -121,15 +163,75 @@ export class ApiService {
     return this.pedir<unknown>('DELETE', `/todos/${encodeURIComponent(idRemoto)}`);
   }
 
+  /**
+   * Petición a una URL absoluta de cualquier servicio externo.
+   *
+   * Es el mismo motor que usan las tareas, expuesto para que los servicios de
+   * calendario y de lugares no tengan que reimplementarlo. Todo lo que
+   * protege la capa de red sigue aplicándose: se rechaza el origen sin cifrar,
+   * hay tiempo máximo, hay reintentos sólo para los fallos transitorios y cada
+   * llamada queda medida.
+   *
+   * Lo único que añade es la **caché de lecturas**: un GET con `cacheMs`
+   * positivo se resuelve desde `CacheService` si ya se pidió hace poco, y las
+   * peticiones idénticas que coincidan en el tiempo se fusionan en una sola.
+   * Los métodos que escriben nunca se cachean, aunque quien llame lo pida.
+   */
+  async peticion<T>(
+    metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    url: string,
+    cuerpo?: unknown,
+    opciones: OpcionesPeticion = {},
+  ): Promise<RespuestaApi<T>> {
+    const cacheable = metodo === 'GET' && (opciones.cacheMs ?? 0) > 0;
+    if (!cacheable) {
+      return this.ejecutar<T>(metodo, url, cuerpo, opciones);
+    }
+
+    // La clave no incluye las cabeceras: el token de autorización cambia al
+    // renovarse y partiría la caché sin que el recurso haya cambiado.
+    return this.cache.obtener<RespuestaApi<T>>(
+      `${metodo} ${url}`,
+      async () => {
+        const respuesta = await this.ejecutar<T>(metodo, url, cuerpo, opciones);
+        if (!respuesta.ok) {
+          // Un error no se guarda: lo contrario condenaría al usuario a
+          // repetir el fallo durante toda la vigencia de la caché.
+          throw new RespuestaFallida(respuesta);
+        }
+        return respuesta;
+      },
+      opciones.cacheMs,
+    ).catch((error: unknown) => {
+      if (error instanceof RespuestaFallida) {
+        return error.respuesta as RespuestaApi<T>;
+      }
+      throw error;
+    });
+  }
+
   private async pedir<T>(
     metodo: 'GET' | 'POST' | 'PUT' | 'DELETE',
     ruta: string,
     cuerpo?: unknown,
   ): Promise<RespuestaApi<T>> {
-    const inicio = Date.now();
+    return this.ejecutar<T>(metodo, `${this.base}${ruta}`, cuerpo, { etiqueta: 'api:peticion' });
+  }
 
-    if (!this.origenEsSeguro()) {
-      this.registro.error('Api', 'Se bloqueó una petición a un origen sin cifrar', { ruta });
+  private async ejecutar<T>(
+    metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    url: string,
+    cuerpo: unknown,
+    opciones: OpcionesPeticion,
+  ): Promise<RespuestaApi<T>> {
+    const inicio = Date.now();
+    const etiqueta = opciones.etiqueta ?? 'api:peticion';
+    // Al registro va sólo el origen y la ruta, nunca la cadena de consulta:
+    // ahí es donde algunos servicios aceptan claves de acceso.
+    const destino = this.destinoLegible(url);
+
+    if (!this.origenEsSeguro(url)) {
+      this.registro.error('Api', 'Se bloqueó una petición a un origen sin cifrar', { destino });
       return {
         ok: false,
         codigo: 'origen-inseguro',
@@ -139,26 +241,29 @@ export class ApiService {
       };
     }
 
-    const url = `${this.base}${ruta}`;
-    this.registro.debug('Api', `${metodo} ${ruta}`);
+    const tiempoMaximoMs = opciones.tiempoMaximoMs ?? environment.api.tiempoMaximoMs;
+    const reintentos = opciones.reintentos ?? environment.api.reintentos;
+    this.registro.debug('Api', `${metodo} ${destino}`);
 
     try {
       const datos = await firstValueFrom(
         this.http
           .request<T>(metodo, url, {
             body: cuerpo,
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(opciones.cabeceras ?? {}) },
           })
           .pipe(
-            timeout(environment.api.tiempoMaximoMs),
+            timeout(tiempoMaximoMs),
             retry({
-              count: environment.api.reintentos,
+              count: reintentos,
               delay: (error, intento) => {
                 if (!this.valeLaPenaReintentar(error)) {
                   throw error;
                 }
                 const espera = 400 * 2 ** (intento - 1);
-                this.registro.aviso('Api', `Reintento ${intento} de ${metodo} ${ruta}`, { espera });
+                this.registro.aviso('Api', `Reintento ${intento} de ${metodo} ${destino}`, {
+                  espera,
+                });
                 return timer(espera);
               },
             }),
@@ -166,14 +271,24 @@ export class ApiService {
       );
 
       const duracionMs = Date.now() - inicio;
-      this.rendimiento.anotar('api:peticion', duracionMs);
-      this.registro.info('Api', `${metodo} ${ruta} respondió en ${duracionMs} ms`);
+      this.rendimiento.anotar(etiqueta, duracionMs);
+      this.registro.info('Api', `${metodo} ${destino} respondió en ${duracionMs} ms`);
 
       return { ok: true, codigo: 'ok', mensaje: 'Operación completada.', datos, duracionMs };
     } catch (error) {
       const duracionMs = Date.now() - inicio;
-      this.rendimiento.anotar('api:peticion', duracionMs);
-      return { ...this.traducirError(error, ruta), datos: null, duracionMs };
+      this.rendimiento.anotar(etiqueta, duracionMs);
+      return { ...this.traducirError(error, destino), datos: null, duracionMs };
+    }
+  }
+
+  /** Origen y ruta de una URL, sin la cadena de consulta. */
+  private destinoLegible(url: string): string {
+    try {
+      const partes = new URL(url);
+      return `${partes.origin}${partes.pathname}`;
+    } catch {
+      return url.split('?')[0];
     }
   }
 

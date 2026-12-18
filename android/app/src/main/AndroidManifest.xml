@@ -58,6 +58,31 @@
     <!-- Sensores de movimiento (acelerómetro) a alta frecuencia. -->
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
 
+    <!-- Examen transversal: notificaciones push y recordatorios locales -->
+
+    <!-- Desde Android 13 (API 33) mostrar una notificación exige permiso
+         explícito del usuario. En versiones anteriores se concedía solo; sin
+         declararlo aquí, en un teléfono moderno no se vería ningún aviso y el
+         fallo sería silencioso. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Un recordatorio tiene que sonar a la hora exacta, no "cuando el
+         sistema pueda". Desde Android 12 eso requiere una alarma exacta;
+         USE_EXACT_ALARM es la variante para aplicaciones cuya función
+         principal son los avisos horarios, que es justo este caso. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
+    <!-- Android borra las alarmas pendientes al reiniciar el equipo. Con este
+         permiso la aplicación se entera del arranque y vuelve a programar los
+         recordatorios; sin él, reiniciar el teléfono dejaría al usuario sin
+         ningún aviso y no habría forma de que lo notara. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- La vibración acompaña al recordatorio cuando el teléfono está en
+         silencio. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- La aplicación funciona aunque el equipo no tenga estos periféricos:
          se declaran como no obligatorios para no excluir dispositivos. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
