@@ -65,7 +65,7 @@ periféricos, la 3 la seguridad y las pruebas, y el examen construye encima.
 | Código de pruebas | ~10.300 líneas |
 | Pruebas unitarias | **826**, en 37 archivos |
 | Pruebas de extremo a extremo (navegador) | **75**, en 7 archivos de Cypress |
-| Pruebas sobre emulador | 11 escenarios de Appium |
+| Pruebas sobre emulador | 9 escenarios de Appium |
 | Servicios | 23 |
 | Pantallas | 9 |
 
@@ -824,12 +824,19 @@ Tres detalles del entorno que costaron encontrar y que quedan documentados en
 
 ### 11.3 Sobre emulador — Appium
 
-Once escenarios sobre el APK instalado, para lo que sólo existe en el
+Nueve escenarios sobre el APK instalado, para lo que sólo existe en el
 dispositivo: permisos del sistema, cámara y GPS reales.
 
 ```powershell
 npm run e2e:movil
 ```
+
+Conviene decir qué **no** cubren: son los escenarios de las unidades 2 y 3
+—tareas, cámara, GPS, pérdida de red, vuelta desde el segundo plano y la
+auditoría de seguridad—, y ninguno ejercita lo nuevo del examen. La entrega de
+una notificación con la aplicación en segundo plano, que es lo que pediría
+probar aquí, depende del proyecto de Firebase que esta entrega no incluye; está
+declarado entre las limitaciones del apartado 13.
 
 ### 11.4 Seguridad
 
